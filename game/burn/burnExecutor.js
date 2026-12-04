@@ -1,12 +1,13 @@
 // burnExecutor.js — the jump itself: pay, move, record.
-// A jump burns charts from the hold (oldest first) and oil from the
-// tank, moves the ship to the destination system, and records the burn
-// in the burn ledger and on the event bus — where the run ledger picks
-// it up. A jump that cannot be paid is refused with the missing number,
-// never taken on credit. The chain survives the jump: the level stays,
-// the hold shrinks by the burn, and the gamble goes on in a new sky.
-// Far jumps (band far) cost 3 charts and count double in the ledger:
-// they are the runs that reach tier 5.
+// A jump burns charts from the hold (lowest finds first — a chart is
+// one find, so a 3-chart burn removes the 3 cheapest finds) and oil
+// from the tank, moves the ship to the destination system, and records
+// the burn in the burn ledger and on the event bus — where the run
+// ledger picks it up. A jump that cannot be paid is refused with the
+// missing number, never taken on credit. The chain survives the jump:
+// the level stays, the hold shrinks by the burn, and the gamble goes on
+// in a new sky. Far jumps (band far) cost 3 charts and count double in
+// the ledger: they are the runs that reach tier 5.
 (function registerBurnExecutor(BOB) {
   function executeJump(state, route) {
     if (!state || !route) return { ok: false, reason: 'no route' };

@@ -136,7 +136,7 @@
       sites: sites,
       beacons: beacons,
       refits: { tiers: { engine: 0, tank: 0, scanner: 0, hull: 0 }, installedIds: [], history: [] },
-      chain: { level: 0, maxLevelReached: 0, hold: [], holdCapacity: 10, totalHoldValue: 0, pulseGlow: 0, lastFindValue: 0, consecutiveHighFinds: 0, nextFindValue: 10 },
+      chain: { level: 0, maxLevelReached: 0, hold: [], holdCapacity: 10, totalHoldValue: 0, pulseGlow: 0, lastFindValue: 0, consecutiveHighFinds: 0, nextFindValue: 28 },
       oil: { current: 100, max: 100, burnRate: 1, lowWarn: 22, critical: 10, empty: false },
       clock: BOB.SolClock.createClock(),
       fogFront: { sol: 1, tierBoost: 0, frontRadius: 0.98, merrowTier3Sol: 3, schedule: { bySol: { 1: 1, 2: 1, 3: 2, 4: 2, 5: 3, 6: 3 }, beaconDoomMap: { sablelight: 5, driftspire: 5, tidedeep: 5, brinegate: 6, velvetfall: 6 } } },

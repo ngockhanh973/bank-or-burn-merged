@@ -185,8 +185,6 @@
       var grace = 2.2;
       if (BOB.FogHazards && typeof BOB.FogHazards.graceSeconds === 'function') {
         try { grace = BOB.FogHazards.graceSeconds(state); } catch (err) { /* grace is best-effort */ }
-      } else if (state.refits && state.refits.tiers) {
-        grace += (state.refits.tiers.hull || 0);
       }
       state._strandGrace = (state._strandGrace || 0) + dt;
       if (state._strandGrace >= grace) {

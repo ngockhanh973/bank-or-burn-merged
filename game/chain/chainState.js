@@ -1,13 +1,16 @@
 // chainState.js — the chain itself: level, hold, value.
 // The chain is a list of finds, in order, with the level they were
-// found at. The level is the length of the list, capped at 8 — the
-// ninth find still pays, but at x8, because nothing pays more. The hold
-// value is the sum of the finds, recomputed from the list every time it
-// changes, so the hold can never disagree with its finds. Adding a find
-// is the only way the level grows; banking and stranding are the only
-// ways it resets. The chain never multiplies twice: the hold value is
-// already chain-multiplied at collection, and nothing downstream
-// multiplies it again.
+// found at. The level is its own counter — it grows by one per find,
+// capped at 8, and it does NOT fall when finds burn: the level is what
+// you earned, the hold is what you still carry (a chain x6 with a
+// 3-find hold is a real state, from the audited run). The ninth find
+// still pays, but at x8, because nothing pays more. The hold value is
+// the sum of the finds, recomputed from the list every time it changes,
+// so the hold can never disagree with its finds. Adding a find is the
+// only way the level grows; banking and stranding are the only ways it
+// resets. The chain never multiplies twice: the hold value is already
+// chain-multiplied at collection, and nothing downstream multiplies it
+// again.
 (function registerChainState(BOB) {
   function createChainState() {
     return {
@@ -19,7 +22,7 @@
       pulseGlow: 0,
       lastFindValue: 0,
       consecutiveHighFinds: 0,
-      nextFindValue: 10,
+      nextFindValue: 28,
       fogMult: 1
     };
   }
@@ -57,7 +60,7 @@
     if (value >= 100) chain.consecutiveHighFinds = (chain.consecutiveHighFinds || 0) + 1;
     else chain.consecutiveHighFinds = 0;
     chain.fogMult = BOB.ChainMultiplier ? BOB.ChainMultiplier.getFogMult(find.fogTier || 1) : 1;
-    chain.nextFindValue = BOB.ChainMultiplier ? BOB.ChainMultiplier.estimateNextFind(chain, find.fogTier || 1) : 10;
+    chain.nextFindValue = BOB.ChainMultiplier ? BOB.ChainMultiplier.estimateNextFind(chain, find.fogTier || 1) : 28;
     recomputeHoldValue(chain);
     return entry;
   }
@@ -70,7 +73,7 @@
     chain.pulseGlow = 0;
     chain.lastFindValue = 0;
     chain.consecutiveHighFinds = 0;
-    chain.nextFindValue = 10;
+    chain.nextFindValue = 28;
     chain.fogMult = 1;
   }
 

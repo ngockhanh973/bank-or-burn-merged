@@ -1,31 +1,33 @@
 // refitCatalog.js — the 12 refits: four lines, three tiers each.
 // A refit is a permanent upgrade bought at a beacon with banked charts,
 // prices 60 / 150 / 300. Each line changes one number the player can feel:
-// ENGINE burns fewer charts per jump, TANK carries more oil, SCANNER sees
-// further and pings faster, HULL forgives the fog a little longer. A tier
+// ENGINE burns less oil per thrust, TANK carries more oil, SCANNER sees
+// further, HULL shrugs off the fog drift. Names and effects are the
+// audited refit bay (951c6e8f, shot 2): Brass/Twin/Lantern, Saddle/
+// Pressurized/Deep, Fresnel/Brass/Shoal, Keel/Baffle/Stormcast. A tier
 // requires the tier below it — no skipping to tier 3 on the first dock.
 //   row: [id, line, tier, name, price, effectKey, effectValue, desc]
 (function registerRefitCatalog(BOB) {
   var REFIT_ROWS = [
-    ['engine-1', 'engine', 1, 'Burn Saver', 60, 'burnMult', 0.85, 'Jump burns 15% fewer charts. The map stretches further.'],
-    ['engine-2', 'engine', 2, 'Lean Burn', 150, 'burnMult', 0.7, 'Jump burns 30% fewer charts. The lantern sips, not gulps.'],
-    ['engine-3', 'engine', 3, 'Lantern Engine', 300, 'burnMult', 0.55, 'Jump burns 45% fewer charts. The best engine in the shoal.'],
-    ['tank-1', 'tank', 1, 'Spare Tank', 60, 'oilCap', 25, 'Oil capacity +25. More thrust between beacons.'],
-    ['tank-2', 'tank', 2, 'Deep Tank', 150, 'oilCap', 50, 'Oil capacity +50. The long routes open up.'],
-    ['tank-3', 'tank', 3, 'Lantern Tank', 300, 'oilCap', 100, 'Oil capacity +100. Fly the rim and come back.'],
-    ['scanner-1', 'scanner', 1, 'Wide Eye', 60, 'scanRadius', 1.15, 'Scan radius +15%. See the sites before they see you.'],
-    ['scanner-2', 'scanner', 2, 'Far Eye', 150, 'scanRadius', 1.3, 'Scan radius +30%. The fog hides less.'],
-    ['scanner-3', 'scanner', 3, 'Lantern Eye', 300, 'scanRadius', 1.5, 'Scan radius +50%. Nothing in the system stays hidden.'],
-    ['hull-1', 'hull', 1, 'Fog Plate', 60, 'strandGrace', 1, 'Strand grace +1s. One more second to save the hold.'],
-    ['hull-2', 'hull', 2, 'Storm Plate', 150, 'strandGrace', 2, 'Strand grace +2s. The fog waits a little longer.'],
-    ['hull-3', 'hull', 3, 'Lantern Hull', 300, 'strandGrace', 3, 'Strand grace +3s. The hull holds when everything else gives.']
+    ['engine-1', 'engine', 1, 'Brass', 60, 'oilMult', 0.85, 'Thrust oil -15%. The lantern sips, not gulps.'],
+    ['engine-2', 'engine', 2, 'Twin', 150, 'oilMult', 0.7, 'Thrust oil -30%. Two lamps, one hunger.'],
+    ['engine-3', 'engine', 3, 'Lantern', 300, 'oilMult', 0.5, 'Thrust oil -50%. The best engine in the shoal.'],
+    ['tank-1', 'tank', 1, 'Saddle', 60, 'oilCap', 20, 'Max oil +20. More thrust between beacons.'],
+    ['tank-2', 'tank', 2, 'Pressurized', 150, 'oilCap', 40, 'Max oil +40. The long routes open up.'],
+    ['tank-3', 'tank', 3, 'Deep', 300, 'oilCap', 60, 'Max oil +60. Fly the rim and come back.'],
+    ['scanner-1', 'scanner', 1, 'Fresnel', 60, 'scanRadius', 1.25, 'Scan radius +25%. See the sites before they see you.'],
+    ['scanner-2', 'scanner', 2, 'Brass', 150, 'scanRadius', 1.5, 'Scan radius +50%. The fog hides less.'],
+    ['scanner-3', 'scanner', 3, 'Shoal', 300, 'scanRadius', 2.0, 'Scan radius +100%. Nothing in the system stays hidden.'],
+    ['hull-1', 'hull', 1, 'Keel', 60, 'driftMult', 0.8, 'Fog drift -20%. The hull holds its line.'],
+    ['hull-2', 'hull', 2, 'Baffle', 150, 'driftMult', 0.6, 'Fog drift -40%. The fog pushes; the hull pushes back.'],
+    ['hull-3', 'hull', 3, 'Stormcast', 300, 'driftMult', 0.4, 'Fog drift -60%. The deep cannot move you.']
   ];
 
   var LINE_LABELS = {
-    engine: 'ENGINE — burn less per jump',
+    engine: 'ENGINE — burn less oil per thrust',
     tank: 'TANK — carry more oil',
     scanner: 'SCANNER — see further',
-    hull: 'HULL — survive the fog longer'
+    hull: 'HULL — shrug off the fog drift'
   };
 
   function buildRefit(row) {

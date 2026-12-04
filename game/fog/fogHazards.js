@@ -25,10 +25,11 @@
         if (state.systems[i].id === state.currentSystemId) tier = state.systems[i].currentFogTier || 1;
       }
     }
+    // Grace is flat 2.2s, scaled by the fog tier only. The hull does not
+    // extend grace — the hull fights the drift (see FogDrift), which is
+    // the audited refit bay (951c6e8f).
     var base = 2.2;
-    var hullBonus = 0;
-    if (state.refits && state.refits.tiers) hullBonus = state.refits.tiers.hull || 0;
-    return (base + hullBonus) * hazardFor(tier).graceFactor;
+    return base * hazardFor(tier).graceFactor;
   }
 
   BOB.register('FogHazards', {

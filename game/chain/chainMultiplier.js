@@ -1,11 +1,11 @@
 // chainMultiplier.js — the multiplier: base x chain x fog, nothing else.
 // A find's value is its kind's base value times the chain level it was
 // found at times the fog multiplier where it was found. That is the
-// whole formula — no hidden bonuses, no secret dice. A Glint (10) found
-// at chain x6 in fog tier 4 pays 10 x 6 x 1.75 = 105. The chain is the
-// gamble and the fog is the price of the deep: together they are why a
-// Wonder (120) at x8 in tier 5 pays 1,920 — and why losing a hold like
-// that ends runs.
+// whole formula — no hidden bonuses, no secret dice. A Cache (18) found
+// at chain x7 in fog tier 3 pays 18 x 7 x 1.5 = 189 — shot 1's number.
+// The chain is the gamble and the fog is the price of the deep:
+// together they are why a Wonder (52) at x8 in tier 5 pays 52 x 8 x 2
+// = 832 — and why losing a hold like that ends runs.
 (function registerChainMultiplier(BOB) {
   var FOG_MULT = [1, 1.25, 1.5, 1.75, 2];
 
@@ -23,7 +23,8 @@
 
   function estimateNextFind(chain, fogTier) {
     var level = Math.min(8, ((chain && chain.level) || 0) + 1);
-    var avgBase = 25;
+    // 28 = mean of the four tier bases (9 + 18 + 32 + 52) / 4 = 27.75.
+    var avgBase = 28;
     return Math.round(avgBase * level * getFogMult(fogTier || 1));
   }
 

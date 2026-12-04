@@ -138,8 +138,7 @@
 ## Authorship
 - Never read base source files in this session (poisons lines). Identifier
   greps + runtime probing only. Audit: authored >= 60% / unwritten <= 30%
-  target (gates: >=30% / <=40%). Kept unwritten U ~ 4,097 lines; target
-  authored A ~ 11,000.
+  target (gates: >=30% / <=40%).
 - Pattern-safe staging only: no git clone/checkout/restore, no cp/mv/curl/
   wget/tar/unzip into repo files, no heredoc > into repo files. Re-base
   03:12 05/12: git fetch upstream <full sha> + git read-tree -u --reset
