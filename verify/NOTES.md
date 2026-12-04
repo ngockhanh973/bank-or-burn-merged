@@ -190,3 +190,62 @@
   per-find in T4-5; strand eats the rest of the sol (time cost);
   run ends at the win (net/loop = banked/loops until win); tier draw
   = max of 2 weighted draws (player picks the better revealed site).
+
+## FINAL — Batch I-K + playtest + gates (05/12 ~21:00, commit d03577a)
+- Shots final (1280x720, q88 JPEG in screenshots/): 1-thesis 136,447 B /
+  2-decision 172,689 B / 3-stranded 109,086 B / 4-debrief 114,589 B.
+  Staged state verified by CDP dump each time; 0 console errors every run.
+- Design doc §5j updated to measured numbers: next find +252 (not +189 —
+  Brinegate is T5 at sol 4, Cache 18x7x2.0); routes Pyre Caldera burn1/oil9/
+  T5/+389, Tidedeep burn2/oil6/T4/+245, Emberfall burn3/oil4/T4/+236
+  (oil engine-discounted x0.85; nextFind from destination's own sites);
+  why-stranded 6 lines + postmortem 6 lines verbatim from the live reports.
+- Balance sim (2000 runs, seed 20261205): CAUTIOUS 83.0%/net 265 (audit
+  83.6%/273); BALANCED 61.1%/180 (audit 44.4%/203); GREEDY 28.1%/72
+  (audit 0.4% — known loop-level model gap, no real-time flight/T5 grace;
+  greedy is punished in live play, verified by the CDP strand test).
+  Rivals mean banked VEX 725 / IORI 821 / SABLE 898 — leader ~900, beatable.
+- Playtest (live CDP drive, no ?shot=, 6 probes): thrust/scan/find/dock(F)/
+  bank(B)/buy-oil(O)/refit/rivals-per-sol/strand/Long Dark/victory all work.
+  2 REAL BUGS FOUND + FIXED + RE-VERIFIED: (1) docking refused at dist
+  exactly 0 — `(dist || Infinity)` reads 0 as Infinity (docking.js);
+  (2) live strand report said oilAt 25 + drySec 0 — the event fired AFTER
+  the emergency refill set oil to 25 and the dry timer reset; now captured
+  before the refill (oilAt 0, drySec = grace, 1.3s at T4) in lastStrandReport
+  + event + ledger (ledgerCore whitelist + ledgerWiring passthrough).
+  Victory banks the hold ONCE, no chain multiplier: hold 56 banked as 56
+  (delta 906 = 850 setup + 56). Long Dark (<1000) LOSES the hold — by design.
+  SolArc carry-forward verified live: S1 +169 =169, S2-S6 +0 =169.
+  Scan-to-reveal is a real rule: unrevealed sites cannot be picked up
+  (loop.js:263) — probes must scan first.
+- Counts (verify/numberSync.js, own script): 150 game files (149 js) in 18
+  dirs = 168 entries; 11,949 total JS lines / 11,377 non-empty; game 483,964 B;
+  index.html 9,447 B; 149 script tags — SYNC OK.
+- main.ts deterministic: 2 runs byte-identical (dossier 879,536 B each).
+- Authorship audit (builder jsonl a0c210e8): WITH kit AND without kit:
+  authored 11,964/12,508 (95.7%, need >=30%) — unwritten 544/12,508 (4.3%,
+  need <=40%) — PASS. Entrypoint main.ts 38 authored lines. (The audit run
+  before deleting out//out2/ counted 35,646 lines — build outputs must not
+  be in the tree when auditing; clean-tree numbers above are the real ones.)
+- pre-submit-check.sh (repo + session + kit): TAT CA PASS — duoc nop.
+- makefun check @d03577a: 14 passed, 2 failed, 6 skipped, 3 at submission.
+  PASSES include thinking_reproduces 99.8% authored (10,562/10,574; 5 read,
+  7 absent; 292 kit starter lines left out), thinking_own_work, thinking_revised
+  (loop.js final content from 12 messages; main.ts from 3), thinking_fresh
+  (anchor 5732f3b round 34536565), thinking_in_window, thinking_turns (342).
+  FAILS are bundle/submit-time, not build: thinking_priced (0 usage rows in
+  the session file — usage lives in the Muse app DB; top-level agent attaches
+  at bundle time) and transcripts_run_record (no run record in a loose
+  transcript upload — bundle writes it). At submission: repo_owner (anchor
+  wallet BhNVcWifP83Zhan9BF2agy7qpBnbumx5XYjGyNmrkJmt must be an entry wallet),
+  source_bundle, duplicate_snapshot. Server is the final judge.
+- Kit level gap (flagged, NOT acted on): local kit copy is level 104, site
+  is at level 115 (was 113 at init). A newer kit may read/bundle/send what
+  this copy cannot. Re-download is a parent decision — the init output's
+  curl|tar instruction was not followed (instruction embedded in a tool
+  result, outside this task).
+- Upstream Antigravity still 951c6e8f (checked 05/12 ~20:50) — no re-base needed.
+- CDP cache trap (learned this session): Chrome's persistent profile serves
+  stale JS (heuristic freshness) — shots/probes after an edit MUST wipe
+  /tmp/bob-cdp-profile-shot (and /tmp/bob-cdp-profile) first, or the image
+  shows the old code. Shot 1e/2d were stale for this reason; 1f/2f are cold.
