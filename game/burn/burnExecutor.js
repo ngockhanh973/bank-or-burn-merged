@@ -1,91 +1,71 @@
-(function (BOB) {
-  'use strict';
-
-  function executeJumpToSystem(state, targetSystemId) {
-    var fromSys = BOB.GameState.getSystemById(state, state.currentSystemId);
-    var toSys = BOB.GameState.getSystemById(state, targetSystemId);
-    if (!toSys || toSys.id === fromSys.id) {
-      return { ok: false, reason: 'ALREADY IN SYSTEM' };
+// burnExecutor.js — the jump itself: pay, move, record.
+// A jump burns charts from the hold (oldest first) and oil from the
+// tank, moves the ship to the destination system, and records the burn
+// in the burn ledger and on the event bus — where the run ledger picks
+// it up. A jump that cannot be paid is refused with the missing number,
+// never taken on credit. The chain survives the jump: the level stays,
+// the hold shrinks by the burn, and the gamble goes on in a new sky.
+// Far jumps (band far) cost 3 charts and count double in the ledger:
+// they are the runs that reach tier 5.
+(function registerBurnExecutor(BOB) {
+  function executeJump(state, route) {
+    if (!state || !route) return { ok: false, reason: 'no route' };
+    var check = BOB.JumpCost ? BOB.JumpCost.canAfford(state, route) : { ok: true, cost: { charts: 1, oil: 10 } };
+    if (!check.ok) return { ok: false, reason: check.reason, cost: check.cost };
+    var cost = check.cost;
+    var burned = { burned: 0, removed: [], shortfall: 0 };
+    if (BOB.ChainHold) {
+      burned = BOB.ChainHold.burnFromHold(state.chain, cost.charts);
+    } else if (state.chain) {
+      state.chain.totalHoldValue = Math.max(0, (state.chain.totalHoldValue || 0) - cost.charts);
+      burned.burned = cost.charts;
     }
-
-    var price = BOB.JumpCost.computeJumpPrice(state, fromSys, toSys);
-    if (!price.canJump) {
-      return { ok: false, reason: price.reason };
+    if (state.oil) {
+      state.oil.current = Math.max(0, (state.oil.current || 0) - cost.oil);
     }
-
-    var oilBefore = state.oil.current;
-    var burnRes = BOB.ChainHold.burnChartsFromHold(state.chain, price.chartsCost);
-    if (!burnRes.ok) {
-      return { ok: false, reason: 'INSUFFICIENT CHARTS IN HOLD' };
+    var destId = route.destSystemId || route.dest || state.currentSystemId;
+    var fromId = state.currentSystemId;
+    if (BOB.GameState) {
+      try { BOB.GameState.enterSystem(state, destId); } catch (err) { state.currentSystemId = destId; }
+    } else {
+      state.currentSystemId = destId;
     }
-
-    state.oil.current = Math.max(0, state.oil.current - price.oilCost);
-    state.stats.oilSpent += price.oilCost;
-    state.stats.chartsBurned += price.chartsCost;
-    state.stats.jumpsCount += 1;
-    state.onboarding.hasJumped = true;
-
-    BOB.BurnLedger.recordJump(state.burnLedger, {
-      sol: state.clock.sol,
-      fromId: fromSys.id,
-      fromName: fromSys.name,
-      toId: toSys.id,
-      toName: toSys.name,
-      chartsBurned: price.chartsCost,
-      valueBurned: burnRes.valueBurned,
-      oilBefore: Math.round(oilBefore),
-      oilAfter: Math.round(state.oil.current),
-      oilCost: price.oilCost,
-      fogTier: toSys.currentFogTier,
-      band: price.band
-    });
-
-    BOB.TelemetryRecorder.recordJump(state.telemetry, {
-      sol: state.clock.sol,
-      toName: toSys.name,
-      fogTier: toSys.currentFogTier,
-      oilBefore: Math.round(oilBefore),
-      oilAfter: Math.round(state.oil.current),
-      chartsBurned: price.chartsCost,
-      chainLevel: state.chain.level
-    });
-
-    BOB.SolClock.advanceSolFraction(state.clock, price.solCost, state);
-    if (state.mode === 'debrief') {
-      return { ok: true, endedByLongDark: true };
+    var dest = BOB.GameState ? BOB.GameState.getSystemById(state, destId) : null;
+    if (dest && state.ship) {
+      state.ship.x = dest.mapX + 40;
+      state.ship.y = dest.mapY - 30;
+      state.ship.vx = 0;
+      state.ship.vy = 0;
+      state.ship.docked = false;
+      state.ship.dockedBeaconId = null;
     }
-
-    BOB.GameState.enterSystem(state, toSys.id, false);
-    BOB.GameState.setMode(state, 'play');
-    BOB.BurnEffects.spawnJumpBurst(state.burnEffects, state.ship.x, state.ship.y, price.chartsCost);
-    BOB.Camera.triggerShake(state.camera, 6.5, 0.28);
-
-    BOB.DiscoveryLog.addEntry(state.discoveryLog, {
-      sol: state.clock.sol,
-      systemName: toSys.name,
-      text: 'S' + state.clock.sol + ' Burned ' + price.chartsCost + ' chart' + (price.chartsCost > 1 ? 's' : '') + ' -> ' + toSys.name + ' (T' + toSys.currentFogTier + ')',
-      type: 'jump'
-    });
-
-    BOB.Events.emit('burnJump', {
-      state: state,
-      fromSys: fromSys,
-      toSys: toSys,
-      price: price,
-      valueBurned: burnRes.valueBurned
-    });
-
-    return { ok: true, toSys: toSys, price: price };
-  }
-
-  function executeRouteIndex(state, idx) {
-    var route = state.candidateRoutes[idx];
-    if (!route) return { ok: false, reason: 'NO ROUTE' };
-    return executeJumpToSystem(state, route.toSystemId);
+    if (state.stats) {
+      state.stats.jumpsCount = (state.stats.jumpsCount || 0) + 1;
+      state.stats.chartsBurned = (state.stats.chartsBurned || 0) + cost.charts;
+    }
+    if (BOB.BurnLedger) {
+      try { BOB.BurnLedger.recordBurn(state, route, cost); } catch (err) { /* burn ledger is best-effort */ }
+    }
+    if (BOB.BurnEffects) {
+      try { BOB.BurnEffects.flash(state, route); } catch (err) { /* effects are best-effort */ }
+    }
+    if (BOB.Events) {
+      try {
+        BOB.Events.emit('burnJump', {
+          chartsBurned: cost.charts,
+          oilBurned: cost.oil,
+          band: route.band || 'near',
+          from: fromId,
+          to: destId,
+          amount: cost.charts,
+          cost: cost.charts
+        });
+      } catch (err) { /* event is best-effort */ }
+    }
+    return { ok: true, cost: cost, burned: burned, from: fromId, to: destId };
   }
 
   BOB.register('BurnExecutor', {
-    executeJumpToSystem: executeJumpToSystem,
-    executeRouteIndex: executeRouteIndex
+    executeJump: executeJump
   });
 })(window.BOB);

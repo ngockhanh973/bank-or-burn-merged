@@ -1,52 +1,48 @@
-(function (BOB) {
-  'use strict';
-
-  function createPool() {
-    return {
-      particles: [],
-      flashAlpha: 0
-    };
-  }
-
-  function spawnJumpBurst(pool, x, y, chartsBurned) {
-    pool.flashAlpha = 0.52;
-    var count = 24 + chartsBurned * 12;
-    for (var i = 0; i < count; i++) {
-      var a = (i / count) * Math.PI * 2 + Math.random() * 0.25;
-      var spd = 70 + Math.random() * 190;
-      pool.particles.push({
-        x: x,
-        y: y,
-        vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd,
-        life: 0.55 + Math.random() * 0.55,
-        maxLife: 1.1,
-        size: 2.5 + Math.random() * 4.5,
-        color: i % 3 === 0 ? BOB.CONST.PALETTE.coralBright : BOB.CONST.PALETTE.lanternGold
+// burnEffects.js — the jump, seen: a flash, and the ship gone.
+// A jump is not a teleport — it is a burn. The screen flashes gold, the
+// ship throws a fan of sparks, and the fog where it was thins for a
+// second, as if the charts it burned lit the dark behind it. The effect
+// is two numbers on the state (flashAlpha, particles) that decay every
+// frame; the render reads them, and nothing else does.
+(function registerBurnEffects(BOB) {
+  function flash(state, route) {
+    if (!state.burnEffects) state.burnEffects = { particles: [], flashAlpha: 0 };
+    state.burnEffects.flashAlpha = 0.85;
+    var ship = state.ship || {};
+    for (var i = 0; i < 24; i++) {
+      var a = (i / 24) * Math.PI * 2;
+      var speed = 60 + (i % 6) * 30;
+      state.burnEffects.particles.push({
+        x: ship.x || 0,
+        y: ship.y || 0,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed,
+        life: 0.7 + (i % 4) * 0.1,
+        size: 2 + (i % 3)
       });
     }
+    return state.burnEffects;
   }
 
-  function update(pool, dt) {
-    if (pool.flashAlpha > 0) {
-      pool.flashAlpha = Math.max(0, pool.flashAlpha - dt * 1.4);
+  function update(state, dt) {
+    var fx = state.burnEffects || { particles: [], flashAlpha: 0 };
+    var step = typeof dt === 'number' && dt > 0 ? dt : 0.016;
+    fx.flashAlpha = Math.max(0, (fx.flashAlpha || 0) - step * 1.8);
+    for (var i = (fx.particles || []).length - 1; i >= 0; i--) {
+      var p = fx.particles[i];
+      p.life -= step;
+      p.x += p.vx * step;
+      p.y += p.vy * step;
+      p.vx *= 0.97;
+      p.vy *= 0.97;
+      if (p.life <= 0) fx.particles.splice(i, 1);
     }
-    for (var i = pool.particles.length - 1; i >= 0; i--) {
-      var p = pool.particles[i];
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vx *= 0.94;
-      p.vy *= 0.94;
-      p.life -= dt;
-      if (p.life <= 0) {
-        pool.particles.splice(i, 1);
-      }
-    }
+    state.burnEffects = fx;
+    return fx;
   }
 
   BOB.register('BurnEffects', {
-    createPool: createPool,
-    spawnJumpBurst: spawnJumpBurst,
+    flash: flash,
     update: update
   });
 })(window.BOB);

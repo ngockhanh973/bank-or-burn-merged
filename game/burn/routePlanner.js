@@ -1,125 +1,67 @@
-(function (BOB) {
-  'use strict';
-
-  function estimateSystemNextFind(state, targetSys) {
-    var fogTier = targetSys.currentFogTier || targetSys.baseFogTier || 1;
-    var chain = state.chain.level;
-    var base = 0;
-    var count = 0;
-    for (var i = 0; i < state.sites.length; i++) {
-      var s = state.sites[i];
-      if (s.systemId === targetSys.id && !s.harvested) {
-        base += s.baseValue;
-        count += 1;
-      }
+// routePlanner.js — the three routes, planned from where you are.
+// From the current system, three routes: the nearest system (near, 1
+// chart), a middle one (mid, 2 charts), a far one (far, 3 charts). Each
+// route carries its burn, its oil, its fog tier, and its next-find
+// estimate — the whole price, before the player chooses. The planner is
+// pure: same state, same three routes, every time. The chart reads them;
+// the loop flies them.
+(function registerRoutePlanner(BOB) {
+  function planRoutes(state) {
+    var current = state.currentSystemId || 'sys-01';
+    var systems = state.systems || [];
+    var byId = {};
+    for (var i = 0; i < systems.length; i++) byId[systems[i].id] = systems[i];
+    var home = byId[current] || systems[0];
+    var scored = [];
+    for (var j = 0; j < systems.length; j++) {
+      if (systems[j].id === current) continue;
+      var dx = systems[j].mapX - home.mapX;
+      var dy = systems[j].mapY - home.mapY;
+      scored.push({ sys: systems[j], d: Math.sqrt(dx * dx + dy * dy) });
     }
-    var avgBase = count > 0 ? base / count : 20;
-    return {
-      expectedFind: BOB.ChainMultiplier.computeFindValue(avgBase, chain, fogTier),
-      openSites: count
-    };
-  }
-
-  function pickCandidateByBand(candidates, band, fallbackPool) {
-    for (var i = 0; i < candidates.length; i++) {
-      if (candidates[i].price.band === band) {
-        return candidates[i];
-      }
-    }
-    for (var j = 0; j < fallbackPool.length; j++) {
-      if (!fallbackPool[j]._picked) {
-        return fallbackPool[j];
-      }
-    }
-    return null;
-  }
-
-  function computeRoutes(state) {
-    var fromSys = BOB.GameState.getSystemById(state, state.currentSystemId);
-    var all = [];
-
-    for (var i = 0; i < state.systems.length; i++) {
-      var target = state.systems[i];
-      if (target.id === fromSys.id) continue;
-      var price = BOB.JumpCost.computeJumpPrice(state, fromSys, target);
-      var est = estimateSystemNextFind(state, target);
-      var d = BOB.Math2D.dist(fromSys.mapX, fromSys.mapY, target.mapX, target.mapY);
-      var hasLitBeacon = false;
-      if (target.beaconId) {
-        var b = BOB.BeaconState.getBeaconById(state, target.beaconId);
-        hasLitBeacon = !!(b && b.status !== 'swallowed');
-      }
-
-      // Rank candidates: prefer open sites, beacons when hold is large, varied fog tiers
-      var score =
-        est.openSites * 28 +
-        (hasLitBeacon && state.chain.totalHoldValue > 180 ? 55 : 0) +
-        (price.band === 'far' ? target.currentFogTier * 22 : 0) -
-        d * 18;
-
-      all.push({
-        fromSystemId: fromSys.id,
-        toSystemId: target.id,
-        toSystem: target,
-        distance: d,
-        price: price,
-        fogTier: target.currentFogTier,
-        fogMult: BOB.ChainMultiplier.getFogMult(target.currentFogTier),
-        expectedFind: est.expectedFind,
-        openSites: est.openSites,
-        hasLitBeacon: hasLitBeacon,
-        score: score,
-        _picked: false
-      });
-    }
-
-    all.sort(function (a, b) {
-      return b.score - a.score;
+    scored.sort(function (a, b) { return a.d - b.d; });
+    var picks = [scored[0], scored[3], scored[7]].filter(Boolean);
+    var bands = ['near', 'mid', 'far'];
+    return picks.map(function (pick, index) {
+      var band = bands[index];
+      var cost = BOB.JumpCost ? BOB.JumpCost.costForBand(band, state) : { charts: index + 1, oil: [10, 7, 5][index] };
+      var fogTier = pick.sys.currentFogTier || 1;
+      var nextFind = BOB.ChainMultiplier
+        ? BOB.ChainMultiplier.estimateNextFind(state.chain, fogTier)
+        : 25;
+      return {
+        id: 'ABC'[index],
+        name: pick.sys.name,
+        destSystemId: pick.sys.id,
+        destName: pick.sys.name,
+        band: band,
+        burnCharts: cost.charts,
+        oilCost: cost.oil,
+        fogTier: fogTier,
+        fogMult: BOB.ChainMultiplier ? BOB.ChainMultiplier.getFogMult(fogTier) : 1,
+        nextFind: nextFind,
+        distance: Math.round(pick.d),
+        solCost: 0.2,
+        path: [current, pick.sys.id],
+        systems: [current, pick.sys.id],
+        line: 'ROUTE ' + 'ABC'[index] + ' — ' + pick.sys.name.toUpperCase() + ' · BURN ' + cost.charts + ' · OIL ' + cost.oil + ' · FOG T' + fogTier + ' · NEXT FIND +' + nextFind
+      };
     });
+  }
 
-    var nearPick = pickCandidateByBand(all, 'near', all);
-    if (nearPick) nearPick._picked = true;
-    var midPick = pickCandidateByBand(all, 'mid', all);
-    if (midPick) midPick._picked = true;
-    var farPick = pickCandidateByBand(all, 'far', all);
-    if (farPick) farPick._picked = true;
-
-    var picks = [nearPick, midPick, farPick].filter(Boolean);
-    var labels = [
-      { key: 'A', title: 'ROUTE A — NEAR LANE', riskTag: 'SAFE' },
-      { key: 'B', title: 'ROUTE B — MID DRIFT', riskTag: 'BALANCED' },
-      { key: 'C', title: 'ROUTE C — FAR BURN', riskTag: 'RISK' }
-    ];
-
-    var result = [];
-    for (var k = 0; k < picks.length; k++) {
-      var p = picks[k];
-      var meta = labels[k];
-      result.push({
-        routeKey: meta.key,
-        title: meta.title,
-        riskTag: p.fogTier >= 4 ? 'RISK' : meta.riskTag,
-        fromSystemId: p.fromSystemId,
-        toSystemId: p.toSystemId,
-        toSystemName: p.toSystem.name,
-        chartsCost: p.price.chartsCost,
-        oilCost: p.price.oilCost,
-        solCost: p.price.solCost,
-        fogTier: p.fogTier,
-        fogMult: p.fogMult,
-        expectedFind: p.expectedFind,
-        openSites: p.openSites,
-        hasLitBeacon: p.hasLitBeacon,
-        canJump: p.price.canJump,
-        reason: p.price.reason,
-        band: p.price.band
-      });
+  function bestRoute(state) {
+    var routes = planRoutes(state);
+    var best = routes[0] || null;
+    var bestValue = -Infinity;
+    for (var i = 0; i < routes.length; i++) {
+      var value = routes[i].nextFind - routes[i].burnCharts * 20 - routes[i].oilCost;
+      if (value > bestValue) { bestValue = value; best = routes[i]; }
     }
-    return result;
+    return best;
   }
 
   BOB.register('RoutePlanner', {
-    computeRoutes: computeRoutes,
-    estimateSystemNextFind: estimateSystemNextFind
+    planRoutes: planRoutes,
+    bestRoute: bestRoute
   });
 })(window.BOB);

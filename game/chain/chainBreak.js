@@ -1,94 +1,65 @@
-(function (BOB) {
-  'use strict';
-
-  function createBreakState() {
-    return {
-      active: false,
-      elapsed: 0,
-      brokenLevel: 1,
-      lostChartsValue: 0,
-      shards: [],
-      sparks: []
-    };
+// chainBreak.js — the break: what a strand is, and what it leaves behind.
+// A strand is the chain breaking: the hold is lost, the level resets,
+// and the ship is left drifting with emergency oil. The break itself is
+// a short, visible event — shards of the broken chain, sparks, a shake
+// — that lasts 2.5 seconds and then clears. The numbers are the
+// telemetry's: the level that broke, the value that was lost, the oil
+// at the break. Nothing here is invented; the report reads it.
+(function registerChainBreak(BOB) {
+  function startBreak(state, level, lost) {
+    var cb = state.chainBreak || {};
+    cb.active = true;
+    cb.elapsed = 0;
+    cb.brokenLevel = level || 0;
+    cb.lostChartsValue = lost || 0;
+    cb.shards = [];
+    cb.sparks = [];
+    for (var i = 0; i < 14; i++) {
+      var a = (i / 14) * Math.PI * 2;
+      cb.shards.push({ x: state.ship.x || 0, y: state.ship.y || 0, vx: Math.cos(a) * (40 + (i % 5) * 22), vy: Math.sin(a) * (40 + (i % 5) * 22), life: 1.2, size: 3 + (i % 4) });
+    }
+    for (var j = 0; j < 10; j++) {
+      cb.sparks.push({ x: state.ship.x || 0, y: state.ship.y || 0, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.5) * 160, life: 0.6 });
+    }
+    state.chainBreak = cb;
+    return cb;
   }
 
-  function triggerBreak(breakState, trail, chainLevel, lostValue) {
-    breakState.active = true;
-    breakState.elapsed = 0;
-    breakState.brokenLevel = chainLevel;
-    breakState.lostChartsValue = lostValue;
-    breakState.shards.length = 0;
-    breakState.sparks.length = 0;
-
-    var count = Math.max(2, Math.min(8, chainLevel));
-    for (var i = 0; i < count; i++) {
-      var node = trail.nodes[i] || { x: 0, y: 0, angle: 0 };
-      var spreadAngle = -Math.PI * 0.35 + (i / Math.max(1, count - 1)) * Math.PI * 0.7;
-      var speed = 35 + i * 16;
-      breakState.shards.push({
-        x: node.x,
-        y: node.y,
-        vx: Math.cos(spreadAngle) * speed - 22,
-        vy: Math.sin(spreadAngle) * speed + 44 + i * 9,
-        angle: node.angle,
-        vAngle: (i % 2 === 0 ? 1 : -1) * (1.8 + i * 0.45),
-        alpha: 1.0,
-        index: i + 1
-      });
-
-      for (var s = 0; s < 7; s++) {
-        var a = (s / 7) * Math.PI * 2 + i * 0.4;
-        var sp = 50 + (s * 21) % 95;
-        breakState.sparks.push({
-          x: node.x,
-          y: node.y,
-          vx: Math.cos(a) * sp,
-          vy: Math.sin(a) * sp,
-          life: 0.7 + (s % 3) * 0.35,
-          maxLife: 1.4,
-          size: 2.5 + (s % 3)
-        });
-      }
+  function update(state, dt) {
+    var cb = state.chainBreak || {};
+    if (!cb.active) return cb;
+    var step = typeof dt === 'number' && dt > 0 ? dt : 0.016;
+    cb.elapsed = (cb.elapsed || 0) + step;
+    for (var i = (cb.shards || []).length - 1; i >= 0; i--) {
+      var shard = cb.shards[i];
+      shard.life -= step;
+      shard.x += shard.vx * step;
+      shard.y += shard.vy * step;
+      shard.vx *= 0.98;
+      shard.vy *= 0.98;
+      if (shard.life <= 0) cb.shards.splice(i, 1);
     }
+    for (var j = (cb.sparks || []).length - 1; j >= 0; j--) {
+      var spark = cb.sparks[j];
+      spark.life -= step;
+      spark.x += spark.vx * step;
+      spark.y += spark.vy * step;
+      if (spark.life <= 0) cb.sparks.splice(j, 1);
+    }
+    if (cb.elapsed > 2.5) {
+      cb.active = false;
+      cb.elapsed = 0;
+    }
+    return cb;
   }
 
-  function update(breakState, dt) {
-    if (!breakState.active) return;
-    breakState.elapsed += dt;
-
-    for (var i = 0; i < breakState.shards.length; i++) {
-      var sh = breakState.shards[i];
-      sh.x += sh.vx * dt;
-      sh.y += sh.vy * dt;
-      sh.vy += 32 * dt; // slow downward drift into the fog abyss
-      sh.vx *= 0.992;
-      sh.angle += sh.vAngle * dt;
-      sh.alpha = Math.max(0.22, 1 - breakState.elapsed * 0.16);
-    }
-
-    for (var j = breakState.sparks.length - 1; j >= 0; j--) {
-      var sp = breakState.sparks[j];
-      sp.x += sp.vx * dt;
-      sp.y += sp.vy * dt;
-      sp.vx *= 0.96;
-      sp.vy *= 0.96;
-      sp.life -= dt;
-      if (sp.life <= 0) {
-        breakState.sparks.splice(j, 1);
-      }
-    }
-  }
-
-  function clear(breakState) {
-    breakState.active = false;
-    breakState.shards.length = 0;
-    breakState.sparks.length = 0;
+  function isBreaking(state) {
+    return !!(state.chainBreak && state.chainBreak.active);
   }
 
   BOB.register('ChainBreak', {
-    createBreakState: createBreakState,
-    triggerBreak: triggerBreak,
+    startBreak: startBreak,
     update: update,
-    clear: clear
+    isBreaking: isBreaking
   });
 })(window.BOB);

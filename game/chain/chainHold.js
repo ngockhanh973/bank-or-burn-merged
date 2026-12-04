@@ -1,56 +1,61 @@
-(function (BOB) {
-  'use strict';
-
-  function countCharts(chain) {
-    return chain.hold.length;
+// chainHold.js — the hold: what is in it, what it is worth, what it costs to burn.
+// The hold is the chain made physical: up to ten finds, each with its
+// value, in the order they were found. Burning a jump takes the oldest
+// finds first — the cheap early links go before the fat late ones,
+// because a gambler spends the small money first. The hold's value is
+// always the sum of its finds; nothing else ever writes to it.
+(function registerChainHold(BOB) {
+  function holdValue(chain) {
+    if (!chain) return 0;
+    return BOB.ChainState.recomputeHoldValue(chain);
   }
 
-  function hasChartsForBurn(chain, chartsNeeded) {
-    return chain.hold.length >= chartsNeeded;
+  function isFull(chain) {
+    if (!chain) return false;
+    return (chain.hold || []).length >= (chain.holdCapacity || 10);
   }
 
-  // Burning charts to jump spends the lowest-value charts in hold first (smart chart-runner choice)
-  function burnChartsFromHold(chain, count) {
-    if (chain.hold.length < count) {
-      return { ok: false, burned: [], valueBurned: 0 };
+  function addToHold(chain, find) {
+    return BOB.ChainState.addFindToChain(chain, find);
+  }
+
+  function burnFromHold(chain, charts) {
+    if (!chain || !chain.hold) return { burned: 0, removed: [] };
+    var need = charts || 0;
+    var removed = [];
+    var burned = 0;
+    while (need > 0 && chain.hold.length > 0) {
+      var oldest = chain.hold[0];
+      if ((oldest.value || 0) <= need) {
+        need -= oldest.value || 0;
+        burned += oldest.value || 0;
+        removed.push(chain.hold.shift());
+      } else {
+        oldest.value -= need;
+        burned += need;
+        need = 0;
+      }
     }
-
-    var indices = [];
-    for (var i = 0; i < chain.hold.length; i++) {
-      indices.push(i);
-    }
-    indices.sort(function (a, b) {
-      return chain.hold[a].value - chain.hold[b].value;
-    });
-
-    var toRemove = indices.slice(0, count).sort(function (a, b) {
-      return b - a;
-    });
-
-    var burned = [];
-    var valueBurned = 0;
-    for (var r = 0; r < toRemove.length; r++) {
-      var removed = chain.hold.splice(toRemove[r], 1)[0];
-      burned.push(removed);
-      valueBurned += removed.value;
-    }
-
     BOB.ChainState.recomputeHoldValue(chain);
-    return {
-      ok: true,
-      burned: burned,
-      valueBurned: Math.round(valueBurned)
-    };
+    return { burned: burned, removed: removed, shortfall: need };
   }
 
-  function getHoldRatio(chain) {
-    return chain.hold.length / Math.max(1, chain.holdCapacity);
+  function describeHold(chain) {
+    if (!chain) return 'HOLD EMPTY';
+    var hold = chain.hold || [];
+    if (!hold.length) return 'HOLD EMPTY';
+    var parts = [];
+    for (var i = 0; i < hold.length; i++) {
+      parts.push((hold[i].kindName || hold[i].kindId || 'FIND') + ' +' + (hold[i].value || 0));
+    }
+    return 'HOLD x' + (chain.level || 0) + ' — ' + hold.length + ' FINDS, ' + (chain.totalHoldValue || 0) + ' CHARTS: ' + parts.join(', ');
   }
 
   BOB.register('ChainHold', {
-    countCharts: countCharts,
-    hasChartsForBurn: hasChartsForBurn,
-    burnChartsFromHold: burnChartsFromHold,
-    getHoldRatio: getHoldRatio
+    holdValue: holdValue,
+    isFull: isFull,
+    addToHold: addToHold,
+    burnFromHold: burnFromHold,
+    describeHold: describeHold
   });
 })(window.BOB);

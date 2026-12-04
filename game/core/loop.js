@@ -263,14 +263,18 @@
     var chain = state.chain || {};
     var lost = chain.totalHoldValue || 0;
     var level = chain.level || 0;
-    state.chainBreak = {
-      active: true,
-      elapsed: 0,
-      brokenLevel: level,
-      lostChartsValue: lost,
-      shards: [],
-      sparks: []
-    };
+    if (BOB.ChainBreak && typeof BOB.ChainBreak.startBreak === 'function') {
+      try { BOB.ChainBreak.startBreak(state, level, lost); } catch (err) { /* break is best-effort */ }
+    } else {
+      state.chainBreak = {
+        active: true,
+        elapsed: 0,
+        brokenLevel: level,
+        lostChartsValue: lost,
+        shards: [],
+        sparks: []
+      };
+    }
     state.lastStrandReport = {
       chainLevel: level,
       lostValue: lost,

@@ -1,71 +1,77 @@
-(function (BOB) {
-  'use strict';
-
+// chainState.js — the chain itself: level, hold, value.
+// The chain is a list of finds, in order, with the level they were
+// found at. The level is the length of the list, capped at 8 — the
+// ninth find still pays, but at x8, because nothing pays more. The hold
+// value is the sum of the finds, recomputed from the list every time it
+// changes, so the hold can never disagree with its finds. Adding a find
+// is the only way the level grows; banking and stranding are the only
+// ways it resets. The chain never multiplies twice: the hold value is
+// already chain-multiplied at collection, and nothing downstream
+// multiplies it again.
+(function registerChainState(BOB) {
   function createChainState() {
     return {
-      level: BOB.CONST.CHAIN_MIN,
-      maxLevelReached: 1,
-      hold: [], // Array of { id, name, systemName, kindTier, base, value, chainAtFind, fogTier, sol }
-      holdCapacity: BOB.CONST.HOLD_CAPACITY,
+      level: 0,
+      maxLevelReached: 0,
+      hold: [],
+      holdCapacity: 10,
       totalHoldValue: 0,
       pulseGlow: 0,
       lastFindValue: 0,
-      consecutiveHighFinds: 0
+      consecutiveHighFinds: 0,
+      nextFindValue: 10,
+      fogMult: 1
     };
   }
 
   function recomputeHoldValue(chain) {
-    var sum = 0;
-    for (var i = 0; i < chain.hold.length; i++) {
-      sum += chain.hold[i].value;
-    }
-    chain.totalHoldValue = Math.round(sum);
-    return chain.totalHoldValue;
+    if (!chain) return 0;
+    var total = 0;
+    var hold = chain.hold || [];
+    for (var i = 0; i < hold.length; i++) total += hold[i].value || 0;
+    chain.totalHoldValue = total;
+    return total;
   }
 
-  function addFindToChain(chain, record) {
-    if (chain.hold.length >= chain.holdCapacity) {
-      // Replace lowest-value chart if new find is worth more
-      var minIdx = 0;
-      for (var i = 1; i < chain.hold.length; i++) {
-        if (chain.hold[i].value < chain.hold[minIdx].value) {
-          minIdx = i;
-        }
-      }
-      if (record.value > chain.hold[minIdx].value) {
-        chain.hold[minIdx] = record;
-      }
-    } else {
-      chain.hold.push(record);
-    }
-
-    chain.lastFindValue = record.value;
-    chain.level = Math.min(BOB.CONST.CHAIN_MAX, chain.level + 1);
-    if (chain.level > chain.maxLevelReached) {
-      chain.maxLevelReached = chain.level;
-    }
-    if (chain.level >= 6) {
-      chain.consecutiveHighFinds += 1;
-    }
-    chain.pulseGlow = 1.0;
+  function addFindToChain(chain, find) {
+    if (!chain || !find) return null;
+    var level = Math.min(8, (chain.level || 0) + 1);
+    chain.level = level;
+    chain.maxLevelReached = Math.max(chain.maxLevelReached || 0, level);
+    var value = find.value || 0;
+    var entry = {
+      siteId: find.siteId || null,
+      kindId: find.kindId || null,
+      kindName: find.kindName || '',
+      baseValue: find.baseValue || 0,
+      value: value,
+      chainLevel: level,
+      fogTier: find.fogTier || 1,
+      sol: find.sol || 1
+    };
+    chain.hold = chain.hold || [];
+    if (chain.hold.length >= (chain.holdCapacity || 10)) chain.hold.shift();
+    chain.hold.push(entry);
+    chain.lastFindValue = value;
+    chain.pulseGlow = 1;
+    if (value >= 100) chain.consecutiveHighFinds = (chain.consecutiveHighFinds || 0) + 1;
+    else chain.consecutiveHighFinds = 0;
+    chain.fogMult = BOB.ChainMultiplier ? BOB.ChainMultiplier.getFogMult(find.fogTier || 1) : 1;
+    chain.nextFindValue = BOB.ChainMultiplier ? BOB.ChainMultiplier.estimateNextFind(chain, find.fogTier || 1) : 10;
     recomputeHoldValue(chain);
-    return chain.level;
+    return entry;
   }
 
   function resetChain(chain) {
-    var lostValue = chain.totalHoldValue;
-    var prevLevel = chain.level;
-    var lostCount = chain.hold.length;
-    chain.hold.length = 0;
+    if (!chain) return;
+    chain.level = 0;
+    chain.hold = [];
     chain.totalHoldValue = 0;
-    chain.level = BOB.CONST.CHAIN_MIN;
     chain.pulseGlow = 0;
+    chain.lastFindValue = 0;
     chain.consecutiveHighFinds = 0;
-    return {
-      lostValue: lostValue,
-      prevLevel: prevLevel,
-      lostCount: lostCount
-    };
+    chain.nextFindValue = 10;
+    chain.fogMult = 1;
   }
 
   BOB.register('ChainState', {

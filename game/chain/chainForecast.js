@@ -1,49 +1,50 @@
-(function (BOB) {
-  'use strict';
-
-  function computeTwoFindProjection(state) {
-    var sys = BOB.GameState.getSystemById(state, state.currentSystemId);
-    var fogTier = sys.currentFogTier || 1;
-    var c0 = state.chain.level;
-    var c1 = Math.min(BOB.CONST.CHAIN_MAX, c0 + 1);
-    var c2 = Math.min(BOB.CONST.CHAIN_MAX, c1 + 1);
-
-    // Average remaining base value or standard cache (25)
-    var base = 22;
-    var openCount = 0;
-    var sum = 0;
-    for (var i = 0; i < state.activeSystemSites.length; i++) {
-      if (!state.activeSystemSites[i].harvested) {
-        sum += state.activeSystemSites[i].baseValue;
-        openCount += 1;
-      }
+// chainForecast.js — the next links, priced before you take them.
+// The chain's future is arithmetic: the next find at level L+1 in fog
+// tier T pays the average base times L+1 times the fog multiplier. This
+// module prints that future as a short table — the next four links, each
+// with its value and the running total — so the decision to push on is
+// a decision about numbers the player has already seen, not about a
+// feeling. It also prices the strand: the hold, lost in full, against
+// the next find.
+(function registerChainForecast(BOB) {
+  function nextLinks(chain, fogTier, count) {
+    var n = count || 4;
+    var level = (chain && chain.level) || 0;
+    var mult = BOB.ChainMultiplier ? BOB.ChainMultiplier.getFogMult(fogTier || 1) : 1;
+    var avgBase = 25;
+    var out = [];
+    var cumulative = 0;
+    for (var i = 1; i <= n; i++) {
+      var linkLevel = Math.min(8, level + i);
+      var value = Math.round(avgBase * linkLevel * mult);
+      cumulative += value;
+      out.push({ link: linkLevel, findValue: value, cumulative: cumulative });
     }
-    if (openCount > 0) {
-      base = sum / openCount;
-    }
+    return out;
+  }
 
-    var gain1 = BOB.ChainMultiplier.computeFindValue(base, c0, fogTier);
-    var gain2 = BOB.ChainMultiplier.computeFindValue(base, c1, fogTier);
-    var twoMoreGain = gain1 + gain2;
-    var atRisk = state.chain.totalHoldValue;
-
+  function pushVsBank(chain, fogTier) {
+    var hold = (chain && chain.totalHoldValue) || 0;
+    var level = (chain && chain.level) || 0;
+    var next = nextLinks(chain, fogTier, 1)[0];
+    var nextValue = next ? next.findValue : 0;
     return {
-      nextChain: c1,
-      twoStepChain: c2,
-      oneMoreGain: gain1,
-      twoMoreGain: twoMoreGain,
-      strandLoss: atRisk,
-      summaryLine:
-        'IF YOU FIND 2 MORE: CHAIN x' +
-        c2 +
-        ', +' +
-        BOB.Math2D.formatNumber(twoMoreGain) +
-        ' — IF YOU STRAND: -' +
-        BOB.Math2D.formatNumber(atRisk)
+      bankNow: hold,
+      pushNext: nextValue,
+      strandLoss: hold,
+      level: level,
+      nextLevel: Math.min(8, level + 1),
+      bankLine: 'BANK NOW +' + hold + ' SAFE',
+      pushLine: 'PUSH ON +' + nextValue + ' — STRAND LOSES ' + hold,
+      ratio: hold > 0 ? Math.round(nextValue / hold * 100) / 100 : 0,
+      verdict: nextValue >= hold * 0.5
+        ? 'THE NEXT FIND IS WORTH HALF THE HOLD — PUSH, BUT BANK NEXT SOL.'
+        : 'THE NEXT FIND IS SMALL AGAINST THE HOLD — BANK NOW.'
     };
   }
 
   BOB.register('ChainForecast', {
-    computeTwoFindProjection: computeTwoFindProjection
+    nextLinks: nextLinks,
+    pushVsBank: pushVsBank
   });
 })(window.BOB);
