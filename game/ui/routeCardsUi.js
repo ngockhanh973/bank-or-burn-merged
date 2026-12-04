@@ -36,7 +36,7 @@
     ctx.font = 'bold 16px system-ui, sans-serif';
     ctx.fillText('ROUTES — BURN CHARTS TO FLY', r.x + 14, r.y + 26);
     var cardW = (r.w - 28 - 16) / 3;
-    var cardH = 108;
+    var cardH = 132;
     for (var i = 0; i < 3; i++) {
       var route = routes[i] || null;
       var cx = r.x + 14 + i * (cardW + 8);
@@ -54,6 +54,10 @@
       var burn = route ? (route.burnCharts || route.burn || 0) : 0;
       var oil = route ? (route.oilCost || route.oil || 0) : 0;
       var fog = route ? (route.fogTier || 1) : 1;
+      // Every route carries its full price: burn + oil + fog + sol +
+      // next find. A route without its next find is a trap, not a choice.
+      var routeNext = route ? (route.nextFind || 0) : 0;
+      var routeSol = route ? (route.solCost || 0) : 0;
       ctx.fillStyle = '#F5B942';
       ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.fillText(label, cx + 10, cy + 20);
@@ -65,11 +69,18 @@
       ctx.fillText('BURN ' + burn, cx + 10, cy + 64);
       ctx.fillStyle = 'rgba(242, 232, 213, 0.8)';
       ctx.font = '12px system-ui, sans-serif';
-      ctx.fillText('OIL ' + oil + ' · FOG T' + fog, cx + 10, cy + 84);
+      ctx.fillText('OIL ' + oil + ' · FOG T' + fog + ' · SOL ' + routeSol, cx + 10, cy + 84);
+      ctx.fillStyle = '#7FE08A';
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.fillText('NEXT FIND +' + routeNext, cx + 10, cy + 104);
       ctx.fillStyle = 'rgba(242, 232, 213, 0.55)';
-      ctx.fillText('PRESS ' + (i + 1), cx + 10, cy + 100);
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText('PRESS ' + (i + 1), cx + 10, cy + 124);
+      if (BOB.Input && typeof BOB.Input.registerRegion === 'function') {
+        try { BOB.Input.registerRegion('route-' + i, cx, cy, cardW, cardH); } catch (e) { /* regions are best-effort */ }
+      }
     }
-    var dy = r.y + 158;
+    var dy = r.y + 182;
     ctx.fillStyle = '#F5B942';
     ctx.font = 'bold 16px system-ui, sans-serif';
     ctx.fillText('THE DECISION — CHAIN x' + level + ' · HOLD ' + hold, r.x + 14, dy);
@@ -110,6 +121,12 @@
     ctx.fillStyle = 'rgba(242, 232, 213, 0.6)';
     ctx.font = '12px system-ui, sans-serif';
     ctx.fillText('RISK x' + level + ' — THE FOG TOOK THE LAST RUNNER AT x7', r.x + 26 + optW + 12, oy + 82);
+    if (BOB.Input && typeof BOB.Input.registerRegion === 'function') {
+      try {
+        BOB.Input.registerRegion('bank-now', r.x + 14, oy, optW, optH);
+        BOB.Input.registerRegion('push-on', r.x + 14 + optW + 12, oy, optW, optH);
+      } catch (e) { /* regions are best-effort */ }
+    }
     ctx.restore();
   }
 

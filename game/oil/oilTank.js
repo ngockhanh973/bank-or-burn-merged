@@ -26,6 +26,9 @@
   }
 
   function burnMultiplier(state) {
+    if (BOB.CrewTraits && typeof BOB.CrewTraits.oilBurnMult === 'function') {
+      try { return BOB.CrewTraits.oilBurnMult(state); } catch (err) { /* trait is best-effort */ }
+    }
     var mult = 1;
     if (!state) return mult;
     var chain = state.chain || {};

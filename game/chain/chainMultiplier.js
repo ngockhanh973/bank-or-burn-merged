@@ -23,8 +23,10 @@
 
   function estimateNextFind(chain, fogTier) {
     var level = Math.min(8, ((chain && chain.level) || 0) + 1);
-    // 28 = mean of the four tier bases (9 + 18 + 32 + 52) / 4 = 27.75.
-    var avgBase = 28;
+    // 20 = weighted mean base of the real site mix (42x9 + 28x18 +
+    // 18x32 + 8x52) / 96 = 19.5. The mix is skewed low (44% Glint), so
+    // the uniform-tier mean of 28 would overestimate every next find.
+    var avgBase = 20;
     return Math.round(avgBase * level * getFogMult(fogTier || 1));
   }
 

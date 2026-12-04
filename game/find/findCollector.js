@@ -8,6 +8,9 @@
 // for the ledger. One function, one find, every number accounted for.
 (function registerFindCollector(BOB) {
   function navigatorBonus(state, fogTier) {
+    if (BOB.CrewTraits && typeof BOB.CrewTraits.findBonus === 'function') {
+      try { return BOB.CrewTraits.findBonus(state, fogTier); } catch (err) { /* trait is best-effort */ }
+    }
     if (!state.crew) return 1;
     var members = state.crew.members || [];
     for (var i = 0; i < members.length; i++) {

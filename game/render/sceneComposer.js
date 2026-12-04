@@ -52,6 +52,7 @@
       call(BOB.StarChartUi, 'render', ctx, state, { x: 24, y: 84, w: 620, h: 520 });
       call(BOB.RouteCardsUi, 'render', ctx, state, { x: 664, y: 84, w: 592, h: 300 });
       call(BOB.ForecastPanelUi, 'render', ctx, state, { x: 664, y: 400, w: 592, h: 204 });
+      call(BOB.CrewPanelUi, 'render', ctx, state, { x: 24, y: 612, w: 620, h: 96 });
       call(BOB.TopBar, 'render', ctx, state);
       ctx.restore();
       return;

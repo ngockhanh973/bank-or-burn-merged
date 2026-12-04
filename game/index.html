@@ -6,10 +6,10 @@
 <link rel="icon" href="data:,">
 <title>BANK OR BURN — burn charts to fly, chain finds x8, bank 1,000 or lose it all</title>
 <style>
-  html, body { margin: 0; padding: 0; background: #0a1a24; height: 100%; }
+  html, body { margin: 0; padding: 0; background: #06121c; height: 100%; }
   body { display: flex; align-items: center; justify-content: center; }
   #game-shell { position: relative; width: 1280px; height: 720px; max-width: 100vw; max-height: 100vh; }
-  #game-canvas { display: block; width: 100%; height: 100%; background: #0e2a33; cursor: crosshair; }
+  #game-canvas { display: block; width: 100%; height: 100%; background: #06121c; cursor: crosshair; }
   #boot-note { position: absolute; left: 12px; bottom: 8px; color: #f2e8d5; opacity: 0.55;
     font: 12px/1.4 system-ui, sans-serif; letter-spacing: 0.08em; pointer-events: none; }
 </style>
@@ -135,6 +135,13 @@
 <script src = "rivals/rivalIntel.js"></script>
 <script src = "rivals/rivalEncounters.js"></script>
 <script src = "rivals/rivalLedger.js"></script>
+<script src = "rivals/rivalRunner.js"></script>
+<script src = "rivals/rivalBank.js"></script>
+<script src = "rivals/rivalForecast.js"></script>
+
+<!-- Crew: three named hands, each with a trait that touches one system. -->
+<script src = "crew/crewRoster.js"></script>
+<script src = "crew/crewTraits.js"></script>
 
 <!-- Diagnostic: why you stranded, what it cost, how to fix it next run. -->
 <script src = "diagnostic/whyStranded.js"></script>
@@ -185,6 +192,7 @@
 <script src = "ui/starChartUi.js"></script>
 <script src = "ui/routeCardsUi.js"></script>
 <script src = "ui/forecastPanelUi.js"></script>
+<script src = "ui/crewPanelUi.js"></script>
 <script src = "ui/refitShopUi.js"></script>
 <script src = "ui/decisionModalUi.js"></script>
 <script src = "ui/strandedUi.js"></script>

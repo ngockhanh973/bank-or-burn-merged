@@ -48,6 +48,14 @@
       if (beacons[b].status !== 'doomed') lit++;
     }
     lines.push(lit + ' OF ' + beacons.length + ' BEACONS STILL LIT');
+    // Rival forecast: a rival banking ahead of the player is a forecast
+    // line, not a sidebar — the same warning class as the fog.
+    if (BOB.RivalForecast && typeof BOB.RivalForecast.forecastLine === 'function') {
+      try {
+        var rivalLine = BOB.RivalForecast.forecastLine(state, sol);
+        if (rivalLine) lines.push(rivalLine);
+      } catch (e) { /* the rival line is advisory, never fatal */ }
+    }
     return {
       sol: sol,
       lines: lines,

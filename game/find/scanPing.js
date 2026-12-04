@@ -17,7 +17,9 @@
       else if (tier >= 3) mult = 2.0;
     }
     var sol = (state.clock && state.clock.sol) || 1;
-    if (sol >= 6 && state.crew) {
+    if (BOB.CrewTraits && typeof BOB.CrewTraits.scanRadiusMult === 'function') {
+      try { mult *= BOB.CrewTraits.scanRadiusMult(state); } catch (err) { /* trait is best-effort */ }
+    } else if (sol >= 6 && state.crew) {
       var members = state.crew.members || [];
       for (var i = 0; i < members.length; i++) {
         if (members[i].id === 'scanner') mult *= 1.5;
@@ -33,6 +35,9 @@
       for (var i = 0; i < state.systems.length; i++) {
         if (state.systems[i].id === state.currentSystemId) tier = state.systems[i].currentFogTier || 1;
       }
+    }
+    if (BOB.CrewTraits && typeof BOB.CrewTraits.scanCooldownMult === 'function') {
+      try { return base * BOB.CrewTraits.scanCooldownMult(state, tier); } catch (err) { /* trait is best-effort */ }
     }
     if (tier >= 4 && state.crew) return base * 1.5;
     return base;

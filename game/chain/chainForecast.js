@@ -11,8 +11,9 @@
     var n = count || 4;
     var level = (chain && chain.level) || 0;
     var mult = BOB.ChainMultiplier ? BOB.ChainMultiplier.getFogMult(fogTier || 1) : 1;
-    // 28 = mean of the four tier bases (9 + 18 + 32 + 52) / 4 = 27.75.
-    var avgBase = 28;
+    // 20 = weighted mean base of the real site mix (42x9 + 28x18 +
+    // 18x32 + 8x52) / 96 = 19.5.
+    var avgBase = 20;
     var out = [];
     var cumulative = 0;
     for (var i = 1; i <= n; i++) {

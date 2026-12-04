@@ -22,7 +22,7 @@
       pulseGlow: 0,
       lastFindValue: 0,
       consecutiveHighFinds: 0,
-      nextFindValue: 28,
+      nextFindValue: 20,
       fogMult: 1
     };
   }
@@ -60,7 +60,7 @@
     if (value >= 100) chain.consecutiveHighFinds = (chain.consecutiveHighFinds || 0) + 1;
     else chain.consecutiveHighFinds = 0;
     chain.fogMult = BOB.ChainMultiplier ? BOB.ChainMultiplier.getFogMult(find.fogTier || 1) : 1;
-    chain.nextFindValue = BOB.ChainMultiplier ? BOB.ChainMultiplier.estimateNextFind(chain, find.fogTier || 1) : 28;
+    chain.nextFindValue = BOB.ChainMultiplier ? BOB.ChainMultiplier.estimateNextFind(chain, find.fogTier || 1) : 20;
     recomputeHoldValue(chain);
     return entry;
   }
@@ -73,7 +73,7 @@
     chain.pulseGlow = 0;
     chain.lastFindValue = 0;
     chain.consecutiveHighFinds = 0;
-    chain.nextFindValue = 28;
+    chain.nextFindValue = 20;
     chain.fogMult = 1;
   }
 

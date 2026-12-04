@@ -32,6 +32,14 @@
       lines.push('NO LEAKS: NOTHING LOST TO BURNS OR STRANDS BEYOND THE JUMPS THEMSELVES.');
     }
     var strandReport = BOB.WhyStranded ? BOB.WhyStranded.buildReport(state) : null;
+    // The strand's own numbers, in the postmortem's voice: what was lost,
+    // where, at what chain, in which sol — the same event shot 3 showed,
+    // repeated here so the debrief and the strand report agree.
+    if (strands > 0 && strandReport && strandReport.stranded) {
+      var strandEv = BOB.WhyStranded.lastStrandEvent ? BOB.WhyStranded.lastStrandEvent(state) : null;
+      var strandSol = (strandEv && strandEv.sol) || ((state.clock && state.clock.sol) || 1);
+      lines.push('LOST ' + strandReport.lostValue + ' CHARTS AT SOL ' + strandSol + ' — PUSHED TO x' + strandReport.chainLevel + ' IN FOG TIER ' + strandReport.fogTier + ' AT ' + (strandReport.systemName || 'THE RIM').toUpperCase() + '.');
+    }
     if (strandReport && strandReport.forecastWarned) {
       lines.push(strandReport.warnText);
     } else if (strands === 0) {

@@ -66,6 +66,21 @@
     if (near) lines.push('NEAREST LIT BEACON WAS ' + near.beaconName.toUpperCase() + ' — ' + near.distance + 'U AWAY, A ' + near.burnCharts + '-CHART JUMP.');
     else lines.push('NO LIT BEACON WAS IN REACH — THE FOG HAD THEM ALL.');
     if (warned) lines.push(warnText);
+    // LAST SAFE CHANCE: the last bank before the strand — the moment
+    // the hold was safe and the player chose to push past it.
+    var lastBank = null;
+    var entries = (state.runLedger && state.runLedger.entries) || [];
+    for (var i = entries.length - 1; i >= 0; i--) {
+      if (entries[i].kind === 'bank') { lastBank = entries[i]; break; }
+      if (entries[i].kind === 'strand') break;
+    }
+    if (lastBank) {
+      var bankSol = lastBank.sol || ((state.clock && state.clock.sol) || 1);
+      var bankPlace = lastBank.beaconName || lastBank.beacon || 'a beacon';
+      lines.push('LAST SAFE CHANCE: BANKED ' + (lastBank.amount || 0) + ' AT ' + String(bankPlace).toUpperCase() + ' IN SOL ' + bankSol + ' — THE HOLD WAS SAFE THEN.');
+    } else {
+      lines.push('LAST SAFE CHANCE: NEVER BANKED — THE FIRST BANK AT ANY BEACON WOULD HAVE SAVED THE HOLD.');
+    }
     lines.push('FIX FOR NEXT RUN: BANK AT CHAIN x6, NEVER FLY BELOW 22 OIL, AND READ THE FORECAST BEFORE THE RIM.');
     return {
       stranded: true,

@@ -152,3 +152,41 @@
 - main.ts across >= 2 messages; no wall-clock in any output.
 - NO SUBMIT — build + verify only. Only the version the user names gets
   submitted (rule 18:02 03/12).
+
+## Balance sim (verify/balanceSim.js, 2000 runs, seed 20261205, deterministic — same md5 twice)
+- CAUTIOUS 83.0% win / net 265 (audit target 83.6% / 273) — MATCH.
+  BALANCED 61.1% / 180 (target 44.4% / 203) — net close, win% high.
+  GREEDY 28.1% / 72 (target 0.4%) — KNOWN MODEL GAP: the sim is
+  loop-level; it does not price per-find flight time, inter-system
+  jumps, or the T5 grace cliff (~1s), which is what strands greedy in
+  real play. Order (cautious > balanced > greedy) and the cautious
+  match are the verified claims; greedy is verified by the CDP
+  playtest, not by this sim.
+- RIVALS (mean banked): VEX 725 · IORI 821 · SABLE 898 — leader ~900,
+  beatable by a 1,000+ player run. Engine loopBase retuned 150/210/180
+  -> 110/150/130 to match (old leader ~1,400, unbeatable).
+- avgBase 28 -> 20 (weighted mean of the REAL site mix: 42x9 + 28x18 +
+  18x32 + 8x52)/96 = 19.5. The mix is skewed low (44% Glint); the
+  uniform-tier mean 28 overestimated every next find. Applied to
+  chainMultiplier.estimateNextFind, chainForecast, chainState defaults.
+  Route next finds (231/300/360) are unaffected — routePlanner prices
+  from the destination system's own sites, not the average.
+
+## Batch G5 (03:5x 05/12 — DONE, committed below)
+- New: rivals/rivalRunner.js, rivalBank.js, rivalForecast.js;
+  crew/crewRoster.js, crewTraits.js; ui/crewPanelUi.js (vertical +
+  horizontal 3-column layout; rendered in chart mode under the star
+  chart at 24,612,620,96 via sceneComposer).
+- Wired: ForecastEngine appends the rival forecast line; WhyStranded
+  gains LAST SAFE CHANCE (last ledger bank before the strand — sol +
+  beacon + amount; ledgerWiring now records beaconName on bank
+  entries); Postmortem repeats the strand's numbers (lost/chain/fog/
+  sol/system); RouteCardsUi prints per-route NEXT FIND + SOL cost and
+  registers click regions route-0/1/2, bank-now, push-on;
+  ControlsGridUi 2x4 -> 3x3 with T TIME-SKIP; refitShopUi ★ removed;
+  index.html loads the 6 new files; canvas/body bg #06121C.
+- RivalEngine.rivalLoopGain has no stale callers (runner exports it).
+- Balance sim retune history: oil-need 30+finds*12+rng*10; fog risk
+  per-find in T4-5; strand eats the rest of the sol (time cost);
+  run ends at the win (net/loop = banked/loops until win); tier draw
+  = max of 2 weighted draws (player picks the better revealed site).

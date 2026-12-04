@@ -6,8 +6,10 @@
 // strands spectacularly; SABLE flies the deep fog for double pay. Their
 // numbers come from a seeded simulation, one loop per sol, so the same
 // seed always produces the same rivals — the board is fair, and it is
-// beatable: a steady player banks ~240 a loop, and the rivals bank
-// 150–260 a sol between them.
+// beatable: a steady player banks ~240 a loop, and the leading rival
+// lands ~850–950 over six sols, so a 1,000+ run wins narrowly and a
+// sloppy run loses. (Tuned 05/12 against the balance sim: the old
+// loopBase 150/210/180 put the leader at ~1,400, unbeatable.)
 (function registerRivalEngine(BOB) {
   var RIVAL_DEFS = [
     {
@@ -19,7 +21,7 @@
       maxChain: 4,
       fogComfort: 3,
       strandChance: 0.06,
-      loopBase: 150,
+      loopBase: 110,
       desc: 'Banks early, never strands. Steady, beatable — if you push one more loop than she does.'
     },
     {
@@ -31,7 +33,7 @@
       maxChain: 8,
       fogComfort: 4,
       strandChance: 0.22,
-      loopBase: 210,
+      loopBase: 150,
       desc: 'Chains deep, strands spectacularly. When the gamble pays, nobody catches him. When it does not, the fog eats.'
     },
     {
@@ -43,7 +45,7 @@
       maxChain: 6,
       fogComfort: 5,
       strandChance: 0.12,
-      loopBase: 180,
+      loopBase: 130,
       desc: 'Flies the deep fog for double pay. You rarely see her — you see what she took.'
     }
   ];
@@ -83,50 +85,14 @@
     };
   }
 
-  function rivalLoopGain(rival, sol, rng) {
-    var spread = rng ? rng.range(-30, 40) : 0;
-    var fogBonus = rival.fogComfort >= 4 ? 25 : 0;
-    var solScale = 1 + (sol - 1) * 0.06;
-    var gain = Math.round((rival.loopBase + spread + fogBonus) * solScale);
-    return Math.max(60, gain);
-  }
-
   function advanceSol(state, sol) {
     if (!state.rivals || !state.rivals.list) return;
-    var rng = state.rng || null;
     for (var i = 0; i < state.rivals.list.length; i++) {
       var rival = state.rivals.list[i];
       if (!rival.alive) continue;
-      var stranded = rng ? rng.chance(rival.strandChance) : false;
-      var gain = rivalLoopGain(rival, sol, rng);
-      if (stranded) {
-        var lost = Math.round(gain * 0.6);
-        rival.strands++;
-        rival.hold = 0;
-        rival.chain = 0;
-        gain = Math.max(0, gain - lost);
-        state.rivals.encounters.push({
-          sol: sol,
-          rivalId: rival.id,
-          kind: 'strand',
-          text: rival.name + ' STRANDED ON SOL ' + sol + ' — LOST ' + lost + ' CHARTS IN THE FOG.'
-        });
-      } else {
-        rival.chain = Math.min(rival.maxChain, 2 + ((sol + i) % 5));
-        rival.finds += 3 + ((sol + i) % 3);
+      if (BOB.RivalRunner && typeof BOB.RivalRunner.runRivalSol === 'function') {
+        try { BOB.RivalRunner.runRivalSol(state, rival, sol, i); } catch (err) { /* rival step is best-effort */ }
       }
-      rival.hold += gain;
-      if (rival.hold >= rival.bankThreshold || sol === 6) {
-        rival.banked += rival.hold;
-        rival.banks++;
-        rival.perSol[sol - 1] = rival.hold;
-        rival.hold = 0;
-        rival.chain = 0;
-      } else {
-        rival.perSol[sol - 1] = 0;
-      }
-      BOB.RivalRoutes.advanceRoute(state, rival, sol);
-      BOB.RivalLedger.recordBank(state, rival, sol);
     }
     updatePlayerRank(state);
   }

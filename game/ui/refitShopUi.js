@@ -46,7 +46,7 @@
       ctx.fill();
       ctx.fillStyle = '#F5B942';
       ctx.font = 'bold 13px system-ui, sans-serif';
-      ctx.fillText('★ ' + top.lineText, r.x + 24, r.y + 76);
+      ctx.fillText('BEST: ' + top.lineText, r.x + 24, r.y + 76);
     }
     var lines = ['engine', 'tank', 'scanner', 'hull'];
     var y = r.y + 98;

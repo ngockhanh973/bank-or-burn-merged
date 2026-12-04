@@ -36,13 +36,22 @@
       else if (delta > 0) amount = delta;
       else if (holdBefore > 0 && (state.chain && (state.chain.level || 0) === 0)) amount = holdBefore;
       if (amount > 0) {
+        var dockedId = (state.ship && state.ship.dockedBeaconId) || null;
+        var beaconName = dockedId || 'BEACON';
+        if (state.beacons && dockedId) {
+          for (var bi = 0; bi < state.beacons.length; bi++) {
+            if (state.beacons[bi].id === dockedId) { beaconName = state.beacons[bi].name || dockedId; break; }
+          }
+        }
         BOB.RunLedger.record(state, {
           kind: 'bank',
           source: 'dock',
           amount: amount,
           sol: (state.clock && state.clock.sol) || 1,
           systemId: state.currentSystemId || null,
-          label: 'BANKED ' + amount + ' AT ' + ((state.ship && state.ship.dockedBeaconId) || 'BEACON')
+          beaconId: dockedId,
+          beaconName: beaconName,
+          label: 'BANKED ' + amount + ' AT ' + beaconName
         });
         if (BOB.SolArc && typeof BOB.SolArc.recordBank === 'function') {
           try { BOB.SolArc.recordBank(state, amount); } catch (err) { /* arc record is best-effort */ }
