@@ -1,66 +1,99 @@
-(function (BOB) {
-  'use strict';
+// systemsCatalog.js — the 24 systems of the Fog-Shoal Nebula.
+// Positions are hand-placed on the world disc (radius about 1,180), not
+// random: the star chart must read as a real constellation, and the fog
+// tiers must deepen steadily from the Saltspire home beacon outward to the
+// rim. Fog tier sets both the find multiplier and the drift that tries to
+// kill you: tier 5 pays double and wants you dead twice as fast.
+//   def: id, name, mapX, mapY, baseFogTier, archetype, primary, accent,
+//        radius, beaconId (or null), desc.
+(function registerSystemsCatalog(BOB) {
+  var FOG_MULT = [1, 1.25, 1.5, 1.75, 2];
 
-  // Exactly 24 distinct named star systems with unique world archetypes & datasheets
-  var SYSTEMS_DEF = [
-    { id: 'sys-01', name: 'Saltspire Haven', mapX: 0.12, mapY: 0.52, baseFogTier: 1, outerDepth: 0.05, beaconId: 'bcn-saltspire', archetype: 'ocean_world', primaryColor: '#2B8E99', accentColor: '#F5B942', radius: 98, desc: 'Home shoal waters orbiting an azure archipelago globe.' },
-    { id: 'sys-02', name: 'Amberwake', mapX: 0.21, mapY: 0.34, baseFogTier: 1, outerDepth: 0.14, beaconId: null, archetype: 'ringed_giant', primaryColor: '#C88D4B', accentColor: '#F2E8D5', radius: 112, desc: 'Golden-banded gas giant shedding luminous dust lanes.' },
-    { id: 'sys-03', name: 'Glasskelp', mapX: 0.23, mapY: 0.69, baseFogTier: 1, outerDepth: 0.16, beaconId: null, archetype: 'ice_orb', primaryColor: '#76C7D4', accentColor: '#D6F5FA', radius: 88, desc: 'Crystalline frost moon etched with turquoise sea trenches.' },
-    { id: 'sys-04', name: 'Velvetfall', mapX: 0.31, mapY: 0.22, baseFogTier: 1, outerDepth: 0.24, beaconId: 'bcn-velvetfall', archetype: 'ocean_world', primaryColor: '#1E7088', accentColor: '#7CE4D8', radius: 96, desc: 'Calm indigo sea-world crowned by twin harbor rings.' },
-    { id: 'sys-05', name: 'Cinderbar', mapX: 0.32, mapY: 0.49, baseFogTier: 2, outerDepth: 0.28, beaconId: null, archetype: 'lava_world', primaryColor: '#5C2C2A', accentColor: '#F26B3A', radius: 92, desc: 'Basalt forge planet laced with glowing magma canals.' },
-    { id: 'sys-06', name: 'Pale Quay', mapX: 0.34, mapY: 0.78, baseFogTier: 2, outerDepth: 0.31, beaconId: null, archetype: 'dead_moon', primaryColor: '#9AA8AD', accentColor: '#E3DEC8', radius: 86, desc: 'Cratered chalk satellite harboring old runner vaults.' },
-    { id: 'sys-07', name: 'Brinegate', mapX: 0.43, mapY: 0.35, baseFogTier: 2, outerDepth: 0.38, beaconId: 'bcn-brinegate', archetype: 'ringed_giant', primaryColor: '#3A7C89', accentColor: '#F5C96B', radius: 116, desc: 'Teal-ringed leviathan guarding the customs beacon arch.' },
-    { id: 'sys-08', name: 'Merrow', mapX: 0.46, mapY: 0.62, baseFogTier: 2, outerDepth: 0.44, beaconId: null, archetype: 'ocean_world', primaryColor: '#1B6678', accentColor: '#5BE8A5', radius: 98, desc: 'Fog-swept pelagic world — Tier 3 front arrives Sol 3.' },
-    { id: 'sys-09', name: 'Lantern Spit', mapX: 0.42, mapY: 0.14, baseFogTier: 2, outerDepth: 0.40, beaconId: null, archetype: 'ice_orb', primaryColor: '#8ED1DD', accentColor: '#F5DF9B', radius: 86, desc: 'Glacier-veined orb catching sun-gold refraction arcs.' },
-    { id: 'sys-10', name: 'Hollow Star', mapX: 0.54, mapY: 0.48, baseFogTier: 3, outerDepth: 0.54, beaconId: null, archetype: 'dead_moon', primaryColor: '#76828E', accentColor: '#F5B942', radius: 94, desc: 'Collapsed ember shell — rich in high-chain relics.' },
-    { id: 'sys-11', name: 'Silt Crown', mapX: 0.53, mapY: 0.82, baseFogTier: 3, outerDepth: 0.56, beaconId: null, archetype: 'ringed_giant', primaryColor: '#B57B48', accentColor: '#E8B87D', radius: 108, desc: 'Ochre dust-ring giant churning amber storm bands.' },
-    { id: 'sys-12', name: 'Vespera Shoal', mapX: 0.56, mapY: 0.22, baseFogTier: 3, outerDepth: 0.58, beaconId: null, archetype: 'lava_world', primaryColor: '#4D232A', accentColor: '#FF7D45', radius: 90, desc: 'Cracked obsidian sphere bleeding warm coral fissures.' },
-    { id: 'sys-13', name: 'Driftspire', mapX: 0.65, mapY: 0.36, baseFogTier: 3, outerDepth: 0.66, beaconId: 'bcn-driftspire', archetype: 'ice_orb', primaryColor: '#5DAEC2', accentColor: '#F2E8D5', radius: 92, desc: 'High-orbit crystalline globe moored to Driftspire beacon.' },
-    { id: 'sys-14', name: 'Nacre Deep', mapX: 0.64, mapY: 0.67, baseFogTier: 3, outerDepth: 0.68, beaconId: null, archetype: 'ocean_world', primaryColor: '#16556B', accentColor: '#88E8D0', radius: 96, desc: 'Bioluminescent tide-world beneath thick teal banks.' },
-    { id: 'sys-15', name: 'Ochre Reef', mapX: 0.68, mapY: 0.14, baseFogTier: 3, outerDepth: 0.72, beaconId: null, archetype: 'dead_moon', primaryColor: '#A88E72', accentColor: '#F5C470', radius: 84, desc: 'Ancient impact basin ringed with salvageable wrecks.' },
-    { id: 'sys-16', name: 'Pyre Caldera', mapX: 0.74, mapY: 0.52, baseFogTier: 4, outerDepth: 0.76, beaconId: null, archetype: 'lava_world', primaryColor: '#481E24', accentColor: '#FF5E33', radius: 94, desc: 'Tectonic magma orb glowing like a forge in T4 fog.' },
-    { id: 'sys-17', name: 'Beryl Maw', mapX: 0.73, mapY: 0.84, baseFogTier: 4, outerDepth: 0.78, beaconId: null, archetype: 'ringed_giant', primaryColor: '#2A6D73', accentColor: '#8AF2D8', radius: 112, desc: 'Emerald-banded giant pulling strong fog cross-currents.' },
-    { id: 'sys-18', name: 'Tidedeep', mapX: 0.81, mapY: 0.28, baseFogTier: 4, outerDepth: 0.84, beaconId: 'bcn-tidedeep', archetype: 'ocean_world', primaryColor: '#124659', accentColor: '#F5B942', radius: 95, desc: 'Deep-rim waterworld under constant coral squall warning.' },
-    { id: 'sys-19', name: 'Ashen Spindle', mapX: 0.82, mapY: 0.68, baseFogTier: 4, outerDepth: 0.86, beaconId: null, archetype: 'dead_moon', primaryColor: '#6E7880', accentColor: '#E88B5A', radius: 88, desc: 'Pockmarked iron moon scarred by centuries of fog strikes.' },
-    { id: 'sys-20', name: 'Frostveil', mapX: 0.86, mapY: 0.47, baseFogTier: 4, outerDepth: 0.88, beaconId: null, archetype: 'ice_orb', primaryColor: '#69B5CA', accentColor: '#FFE49E', radius: 92, desc: 'Shattered glacier world hiding high-tier Chartmaster relics.' },
-    { id: 'sys-21', name: 'Cinder Crown', mapX: 0.89, mapY: 0.16, baseFogTier: 5, outerDepth: 0.94, beaconId: null, archetype: 'lava_world', primaryColor: '#3E1920', accentColor: '#FF6B3D', radius: 96, desc: 'Volcanic verge world burning brightly inside Tier 5 fog.' },
-    { id: 'sys-22', name: 'Sablelight Verge', mapX: 0.91, mapY: 0.82, baseFogTier: 5, outerDepth: 0.95, beaconId: 'bcn-sablelight', archetype: 'ringed_giant', primaryColor: '#4D5C78', accentColor: '#FF985A', radius: 114, desc: 'Outermost beacon verge — swallowed by the front on Sol 5.' },
-    { id: 'sys-23', name: 'Abyssal Lens', mapX: 0.94, mapY: 0.36, baseFogTier: 5, outerDepth: 0.98, beaconId: null, archetype: 'ice_orb', primaryColor: '#4E94B0', accentColor: '#FF8758', radius: 90, desc: 'Refractive ice sphere holding mythic x2.0 fog wonders.' },
-    { id: 'sys-24', name: 'Last Meridian', mapX: 0.95, mapY: 0.60, baseFogTier: 5, outerDepth: 1.00, beaconId: null, archetype: 'dead_moon', primaryColor: '#5D6672', accentColor: '#F5B942', radius: 94, desc: 'Farthest charted rock before the edge of the Long Dark.' }
+  var SYSTEM_DEFS = [
+    { id: 'sys-01', name: 'Saltspire Haven', mapX: -90, mapY: 60, baseFogTier: 1, archetype: 'ocean', primary: '#4EA8A2', accent: '#F2E8D5', radius: 150, beaconId: 'saltspire', desc: 'Home beacon. The last lamp that never goes out.' },
+    { id: 'sys-02', name: 'Merrow', mapX: 190, mapY: -140, baseFogTier: 2, archetype: 'tide', primary: '#287778', accent: '#7FE08A', radius: 132, beaconId: null, desc: 'A tide world. Fog tier 3 reaches it on sol 3 — bank before then.' },
+    { id: 'sys-03', name: 'Brinegate', mapX: 420, mapY: 120, baseFogTier: 4, archetype: 'ringed', primary: '#C9A86A', accent: '#F5B942', radius: 210, beaconId: 'brinegate', desc: 'Ringed giant, fog tier 4. The beacon sits clear of the disc.' },
+    { id: 'sys-04', name: 'Velvetfall', mapX: -330, mapY: -210, baseFogTier: 2, archetype: 'ice', primary: '#9FD8E8', accent: '#F2E8D5', radius: 128, beaconId: 'velvetfall', desc: 'Ice orb, crystal fields. Quiet water, loud fog.' },
+    { id: 'sys-05', name: 'Driftspire', mapX: -560, mapY: 180, baseFogTier: 3, archetype: 'spire', primary: '#8A7FB8', accent: '#FFE49E', radius: 140, beaconId: 'driftspire', desc: 'A spire that grew out of a dead star\u2019s patience.' },
+    { id: 'sys-06', name: 'Tidedeep', mapX: 60, mapY: 380, baseFogTier: 3, archetype: 'ocean', primary: '#175456', accent: '#4EA8A2', radius: 146, beaconId: 'tidedeep', desc: 'Deep water, deep fog. The charts here are worth the swim.' },
+    { id: 'sys-07', name: 'Sablelight Verge', mapX: 700, mapY: -260, baseFogTier: 5, archetype: 'deadmoon', primary: '#6B5B4A', accent: '#FF7B54', radius: 150, beaconId: 'sablelight', desc: 'The verge. Fog tier 5, double pay, last beacon before the dark.' },
+    { id: 'sys-08', name: 'Hollow Star', mapX: -720, mapY: -330, baseFogTier: 4, archetype: 'deadstar', primary: '#3A3F52', accent: '#F5B942', radius: 170, beaconId: null, desc: 'A dead star, hollowed out, full of charts.' },
+    { id: 'sys-09', name: 'Pyre Caldera', mapX: 520, mapY: 430, baseFogTier: 5, archetype: 'lava', primary: '#E4572E', accent: '#FFB347', radius: 158, beaconId: null, desc: 'Volcanic magma world. The cracks glow; so do the finds.' },
+    { id: 'sys-10', name: 'Tideglass', mapX: -160, mapY: -420, baseFogTier: 2, archetype: 'crystal', primary: '#7FD4C1', accent: '#F2E8D5', radius: 124, beaconId: null, desc: 'Glass tides, frozen mid-swell. Beautiful. Bankable.' },
+    { id: 'sys-11', name: 'Emberfall', mapX: 330, mapY: -430, baseFogTier: 3, archetype: 'lava', primary: '#C14B2A', accent: '#F5B942', radius: 138, beaconId: null, desc: 'Ember rain, slow and warm. The fog here smells of iron.' },
+    { id: 'sys-12', name: 'Pale Reach', mapX: -430, mapY: 430, baseFogTier: 3, archetype: 'ice', primary: '#B8D8E8', accent: '#FFE49E', radius: 130, beaconId: null, desc: 'Pale ice, long reach. Runners rest here between gambles.' },
+    { id: 'sys-13', name: 'Widow\u2019s Lantern', mapX: 850, mapY: 60, baseFogTier: 4, archetype: 'spire', primary: '#A89BC0', accent: '#F5B942', radius: 142, beaconId: null, desc: 'One lamp, no keeper, still lit. Nobody knows why.' },
+    { id: 'sys-14', name: 'Cinder Shoal', mapX: -880, mapY: 60, baseFogTier: 4, archetype: 'deadmoon', primary: '#5A4A3A', accent: '#E4572E', radius: 148, beaconId: null, desc: 'Cinder flats where the fog comes in low and fast.' },
+    { id: 'sys-15', name: 'Graymarrow', mapX: 120, mapY: -620, baseFogTier: 3, archetype: 'storm', primary: '#6E7F8A', accent: '#B8D8E8', radius: 136, beaconId: null, desc: 'A storm that never leaves, circling the same grey sea.' },
+    { id: 'sys-16', name: 'Lumen Deep', mapX: -260, mapY: 620, baseFogTier: 4, archetype: 'ocean', primary: '#1E5A6E', accent: '#7FE08A', radius: 152, beaconId: null, desc: 'Light lives down here, not up. The deep pays double.' },
+    { id: 'sys-17', name: 'The Patient Eye', mapX: 980, mapY: -480, baseFogTier: 5, archetype: 'storm', primary: '#7A6A9A', accent: '#FF7B54', radius: 164, beaconId: null, desc: 'A storm that has watched the same spot for nine hundred years.' },
+    { id: 'sys-18', name: 'Kelpstar', mapX: -1020, mapY: -180, baseFogTier: 4, archetype: 'tide', primary: '#3E7A5A', accent: '#7FE08A', radius: 134, beaconId: null, desc: 'Kelp forests tall as cities, swaying in starlight.' },
+    { id: 'sys-19', name: 'Rustwater', mapX: 240, mapY: 640, baseFogTier: 3, archetype: 'ocean', primary: '#8A5A3A', accent: '#F5B942', radius: 140, beaconId: null, desc: 'Rust-red water, sweet charts. The fog drinks here.' },
+    { id: 'sys-20', name: 'Mourning Veil', mapX: -620, mapY: -620, baseFogTier: 5, archetype: 'deadstar', primary: '#2E3444', accent: '#B8D8E8', radius: 160, beaconId: null, desc: 'A veil of a star, mourning in ultraviolet.' },
+    { id: 'sys-21', name: 'Gallowglass', mapX: 640, mapY: 640, baseFogTier: 4, archetype: 'crystal', primary: '#8FB8C8', accent: '#F2E8D5', radius: 138, beaconId: null, desc: 'Glass cliffs that ring like bells when the fog moves.' },
+    { id: 'sys-22', name: 'Bluehour', mapX: -80, mapY: -830, baseFogTier: 4, archetype: 'ice', primary: '#5A7FA8', accent: '#FFE49E', radius: 132, beaconId: null, desc: 'Blue hour, all day, every day. The light never decides.' },
+    { id: 'sys-23', name: 'Threnody', mapX: 1080, mapY: 240, baseFogTier: 5, archetype: 'deadmoon', primary: '#4A4038', accent: '#E4572E', radius: 146, beaconId: null, desc: 'The shoal sings here, low and out of tune.' },
+    { id: 'sys-24', name: 'Last Candle', mapX: -1080, mapY: 380, baseFogTier: 5, archetype: 'spire', primary: '#C8A85A', accent: '#FFE49E', radius: 144, beaconId: null, desc: 'The last candle before the Long Dark. Burn bright, bank fast.' }
   ];
 
+  function fogMultForTier(tier) {
+    var t = Math.max(1, Math.min(5, tier | 0));
+    return FOG_MULT[t - 1];
+  }
+
+  function outerDepthFor(def) {
+    var d = Math.sqrt(def.mapX * def.mapX + def.mapY * def.mapY) / 1180;
+    return Math.max(0, Math.min(1, d));
+  }
+
+  function buildSystem(def, index) {
+    return {
+      id: def.id,
+      index: index,
+      name: def.name,
+      mapX: def.mapX,
+      mapY: def.mapY,
+      baseFogTier: def.baseFogTier,
+      currentFogTier: def.baseFogTier,
+      fogMult: fogMultForTier(def.baseFogTier),
+      outerDepth: outerDepthFor(def),
+      beaconId: def.beaconId || null,
+      archetype: def.archetype,
+      primaryColor: def.primary,
+      accentColor: def.accent,
+      radius: def.radius,
+      desc: def.desc,
+      seedOffset: index * 137 + 11
+    };
+  }
+
   function createRunSystems() {
-    var out = [];
-    for (var i = 0; i < SYSTEMS_DEF.length; i++) {
-      var d = SYSTEMS_DEF[i];
-      out.push({
-        id: d.id,
-        index: i,
-        name: d.name,
-        mapX: d.mapX,
-        mapY: d.mapY,
-        baseFogTier: d.baseFogTier,
-        currentFogTier: d.baseFogTier,
-        fogMult: BOB.CONST.FOG_MULTIPLIERS[d.baseFogTier - 1],
-        outerDepth: d.outerDepth,
-        beaconId: d.beaconId,
-        archetype: d.archetype,
-        primaryColor: d.primaryColor,
-        accentColor: d.accentColor,
-        radius: d.radius,
-        desc: d.desc,
-        seedOffset: (i + 1) * 137
-      });
-    }
-    return out;
+    return SYSTEM_DEFS.map(function (def, index) { return buildSystem(def, index); });
   }
 
   function listDefs() {
-    return SYSTEMS_DEF;
+    return SYSTEM_DEFS.map(function (def) {
+      return {
+        id: def.id, name: def.name, mapX: def.mapX, mapY: def.mapY,
+        baseFogTier: def.baseFogTier, archetype: def.archetype,
+        primary: def.primary, accent: def.accent, radius: def.radius,
+        beaconId: def.beaconId || null, desc: def.desc
+      };
+    });
+  }
+
+  function getDefById(id) {
+    for (var i = 0; i < SYSTEM_DEFS.length; i++) {
+      if (SYSTEM_DEFS[i].id === id) return SYSTEM_DEFS[i];
+    }
+    return SYSTEM_DEFS[0];
   }
 
   BOB.register('SystemsCatalog', {
     createRunSystems: createRunSystems,
-    listDefs: listDefs
+    listDefs: listDefs,
+    getDefById: getDefById,
+    fogMultForTier: fogMultForTier,
+    SYSTEM_COUNT: SYSTEM_DEFS.length
   });
 })(window.BOB);

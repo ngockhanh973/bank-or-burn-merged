@@ -1,57 +1,92 @@
-(function (BOB) {
-  'use strict';
-
-  // 12 Refits: 4 lines x 3 tiers (priced 60 / 150 / 300 banked charts)
-  var REFITS = [
-    // ENGINE: thrust oil efficiency +15% / +30% / +50%
-    { id: 'eng-1', line: 'engine', lineName: 'ENGINE', tier: 1, price: 60, name: 'Brass Nozzle', effectLabel: 'Thrust oil -15%', value: 0.15 },
-    { id: 'eng-2', line: 'engine', lineName: 'ENGINE', tier: 2, price: 150, name: 'Twin Venturi', effectLabel: 'Thrust oil -30%', value: 0.30 },
-    { id: 'eng-3', line: 'engine', lineName: 'ENGINE', tier: 3, price: 300, name: 'Lantern Turbine', effectLabel: 'Thrust oil -50%', value: 0.50 },
-
-    // TANK: oil max +20 / +40 / +60
-    { id: 'tnk-1', line: 'tank', lineName: 'TANK', tier: 1, price: 60, name: 'Saddle Cask', effectLabel: 'Max oil +20', value: 20 },
-    { id: 'tnk-2', line: 'tank', lineName: 'TANK', tier: 2, price: 150, name: 'Pressurized Drum', effectLabel: 'Max oil +40', value: 40 },
-    { id: 'tnk-3', line: 'tank', lineName: 'TANK', tier: 3, price: 300, name: 'Deep Reserve Vat', effectLabel: 'Max oil +60', value: 60 },
-
-    // SCANNER: find radius +25% / +50% / +100%
-    { id: 'scn-1', line: 'scanner', lineName: 'SCANNER', tier: 1, price: 60, name: 'Fresnel Lens', effectLabel: 'Scan radius +25%', value: 0.25 },
-    { id: 'scn-2', line: 'scanner', lineName: 'SCANNER', tier: 2, price: 150, name: 'Brass Astrolabe', effectLabel: 'Scan radius +50%', value: 0.50 },
-    { id: 'scn-3', line: 'scanner', lineName: 'SCANNER', tier: 3, price: 300, name: 'Shoal Mirror Array', effectLabel: 'Scan radius +100%', value: 1.00 },
-
-    // HULL: fog drift -20% / -40% / -60%
-    { id: 'hul-1', line: 'hull', lineName: 'HULL', tier: 1, price: 60, name: 'Keel Fin', effectLabel: 'Fog drift -20%', value: 0.20 },
-    { id: 'hul-2', line: 'hull', lineName: 'HULL', tier: 2, price: 150, name: 'Baffle Ribs', effectLabel: 'Fog drift -40%', value: 0.40 },
-    { id: 'hul-3', line: 'hull', lineName: 'HULL', tier: 3, price: 300, name: 'Stormcut Prow', effectLabel: 'Fog drift -60%', value: 0.60 }
+// refitCatalog.js — the 12 refits: four lines, three tiers each.
+// A refit is a permanent upgrade bought at a beacon with banked charts,
+// prices 60 / 150 / 300. Each line changes one number the player can feel:
+// ENGINE burns fewer charts per jump, TANK carries more oil, SCANNER sees
+// further and pings faster, HULL forgives the fog a little longer. A tier
+// requires the tier below it — no skipping to tier 3 on the first dock.
+//   row: [id, line, tier, name, price, effectKey, effectValue, desc]
+(function registerRefitCatalog(BOB) {
+  var REFIT_ROWS = [
+    ['engine-1', 'engine', 1, 'Burn Saver', 60, 'burnMult', 0.85, 'Jump burns 15% fewer charts. The map stretches further.'],
+    ['engine-2', 'engine', 2, 'Lean Burn', 150, 'burnMult', 0.7, 'Jump burns 30% fewer charts. The lantern sips, not gulps.'],
+    ['engine-3', 'engine', 3, 'Lantern Engine', 300, 'burnMult', 0.55, 'Jump burns 45% fewer charts. The best engine in the shoal.'],
+    ['tank-1', 'tank', 1, 'Spare Tank', 60, 'oilCap', 25, 'Oil capacity +25. More thrust between beacons.'],
+    ['tank-2', 'tank', 2, 'Deep Tank', 150, 'oilCap', 50, 'Oil capacity +50. The long routes open up.'],
+    ['tank-3', 'tank', 3, 'Lantern Tank', 300, 'oilCap', 100, 'Oil capacity +100. Fly the rim and come back.'],
+    ['scanner-1', 'scanner', 1, 'Wide Eye', 60, 'scanRadius', 1.15, 'Scan radius +15%. See the sites before they see you.'],
+    ['scanner-2', 'scanner', 2, 'Far Eye', 150, 'scanRadius', 1.3, 'Scan radius +30%. The fog hides less.'],
+    ['scanner-3', 'scanner', 3, 'Lantern Eye', 300, 'scanRadius', 1.5, 'Scan radius +50%. Nothing in the system stays hidden.'],
+    ['hull-1', 'hull', 1, 'Fog Plate', 60, 'strandGrace', 1, 'Strand grace +1s. One more second to save the hold.'],
+    ['hull-2', 'hull', 2, 'Storm Plate', 150, 'strandGrace', 2, 'Strand grace +2s. The fog waits a little longer.'],
+    ['hull-3', 'hull', 3, 'Lantern Hull', 300, 'strandGrace', 3, 'Strand grace +3s. The hull holds when everything else gives.']
   ];
 
-  var LINES = ['engine', 'tank', 'scanner', 'hull'];
+  var LINE_LABELS = {
+    engine: 'ENGINE — burn less per jump',
+    tank: 'TANK — carry more oil',
+    scanner: 'SCANNER — see further',
+    hull: 'HULL — survive the fog longer'
+  };
 
-  function listAll() {
-    return REFITS;
+  function buildRefit(row) {
+    return {
+      id: row[0],
+      line: row[1],
+      tier: row[2],
+      name: row[3],
+      price: row[4],
+      cost: row[4],
+      effectKey: row[5],
+      effectValue: row[6],
+      effect: { key: row[5], value: row[6] },
+      desc: row[7],
+      lineLabel: LINE_LABELS[row[1]] || row[1]
+    };
   }
 
-  function listLines() {
-    return LINES;
+  var REFITS = REFIT_ROWS.map(buildRefit);
+  var BY_ID = {};
+  REFITS.forEach(function (refit) { BY_ID[refit.id] = refit; });
+
+  function listAll() {
+    return REFITS.slice();
   }
 
   function getById(id) {
-    for (var i = 0; i < REFITS.length; i++) {
-      if (REFITS[i].id === id) return REFITS[i];
-    }
-    return null;
+    return BY_ID[id] || null;
   }
 
-  function getByLineTier(line, tier) {
+  function listByLine(line) {
+    var out = [];
     for (var i = 0; i < REFITS.length; i++) {
-      if (REFITS[i].line === line && REFITS[i].tier === tier) return REFITS[i];
+      if (REFITS[i].line === line) out.push(REFITS[i]);
+    }
+    return out;
+  }
+
+  function priceFor(id) {
+    var refit = BY_ID[id];
+    return refit ? refit.price : 0;
+  }
+
+  function nextForLine(line, installedIds) {
+    var owned = {};
+    (installedIds || []).forEach(function (id) { owned[id] = true; });
+    var lineList = listByLine(line);
+    for (var i = 0; i < lineList.length; i++) {
+      if (!owned[lineList[i].id]) return lineList[i];
     }
     return null;
   }
 
   BOB.register('RefitCatalog', {
     listAll: listAll,
-    listLines: listLines,
     getById: getById,
-    getByLineTier: getByLineTier
+    listByLine: listByLine,
+    priceFor: priceFor,
+    nextForLine: nextForLine,
+    LINE_LABELS: LINE_LABELS,
+    REFIT_COUNT: REFITS.length,
+    PRICES: [60, 150, 300]
   });
 })(window.BOB);

@@ -1,56 +1,102 @@
-(function (BOB) {
-  'use strict';
-
-  // Exactly 18 Find Kinds across 4 value tiers:
-  // Glint (base 10) x5, Cache (base 25) x5, Relic (base 60) x5, Wonder (base 120) x3
-  var FIND_KINDS = [
-    // Tier 1: Glint (base 10)
-    { id: 'fk-01', name: 'Shoal Glint', tier: 'Glint', base: 10, color: '#5BE8A5', shape: 'diamond', note: 'Refracted beacon shard adrift in shallow mist.' },
-    { id: 'fk-02', name: 'Salt Prism', tier: 'Glint', base: 10, color: '#70F0B8', shape: 'diamond', note: 'Crystallized brine lens catching lantern light.' },
-    { id: 'fk-03', name: 'Drift Marker', tier: 'Glint', base: 10, color: '#4FD6A0', shape: 'chevron', note: 'Old chart-runner buoy still pinging coordinates.' },
-    { id: 'fk-04', name: 'Tide Glass', tier: 'Glint', base: 10, color: '#6BF2C9', shape: 'diamond', note: 'Fused orbital silica with clear bearing etchings.' },
-    { id: 'fk-05', name: 'Wisp Buoy', tier: 'Glint', base: 10, color: '#83F7BA', shape: 'chevron', note: 'Low-power lantern float marking a calm eddy.' },
-
-    // Tier 2: Cache (base 25)
-    { id: 'fk-06', name: 'Brinegate Cache', tier: 'Cache', base: 25, color: '#8AF5A8', shape: 'hex', note: 'Sealed brass canister of laminated star charts.' },
-    { id: 'fk-07', name: 'Runner Satchel', tier: 'Cache', base: 25, color: '#A0F788', shape: 'hex', note: 'Jettisoned survey pack from a lost cutter.' },
-    { id: 'fk-08', name: 'Sextant Crate', tier: 'Cache', base: 25, color: '#C6F27E', shape: 'hex', note: 'Calibrated brass optics and fog depth tables.' },
-    { id: 'fk-09', name: 'Oil-Sealed Folio', tier: 'Cache', base: 25, color: '#D7EC7A', shape: 'crate', note: 'Watertight chart folio rescued before squall rise.' },
-    { id: 'fk-10', name: 'Signal Cask', tier: 'Cache', base: 25, color: '#BCEE8A', shape: 'crate', note: 'Beacon keeper dispatch drum packed with bearings.' },
-
-    // Tier 3: Relic (base 60)
-    { id: 'fk-11', name: 'Brass Astrolabe', tier: 'Relic', base: 60, color: '#F5B942', shape: 'ring', note: 'Pre-fog gimballed star map still tracking true north.' },
-    { id: 'fk-12', name: 'Hollow Star Lens', tier: 'Relic', base: 60, color: '#FFC95C', shape: 'ring', note: 'Focusing optic forged from a dead star corona.' },
-    { id: 'fk-13', name: 'Clockwork Orrery', tier: 'Relic', base: 60, color: '#FFB84D', shape: 'star', note: 'Gilded 24-system gear model predicting fog tides.' },
-    { id: 'fk-14', name: 'Sovereign Logbook', tier: 'Relic', base: 60, color: '#F5A638', shape: 'ring', note: 'Complete ledger of the first Chartmaster expedition.' },
-    { id: 'fk-15', name: 'Beacon Heart Core', tier: 'Relic', base: 60, color: '#FFD475', shape: 'star', note: 'Unfaded amber filament from a sunken lighthouse.' },
-
-    // Tier 4: Wonder (base 120)
-    { id: 'fk-16', name: 'Hollow Star Crown', tier: 'Wonder', base: 120, color: '#FFE49E', shape: 'crown', note: 'Luminous dead-star ring engraving every fog lane.' },
-    { id: 'fk-17', name: 'Chartmaster Atlas', tier: 'Wonder', base: 120, color: '#FFF0BD', shape: 'crown', note: 'Mythic golden folio mapping all 96 sites of the Shoal.' },
-    { id: 'fk-18', name: 'First Lantern Shard', tier: 'Wonder', base: 120, color: '#FFCB66', shape: 'crown', note: 'Primordial ember that pierced the original Long Dark.' }
+// findKinds.js — the 18 find kinds in 4 value tiers.
+// A kind is the smallest unit of the gamble: its base value is multiplied by
+// the chain and by the fog tier where it was found. Tiers are priced so one
+// more find at chain x6 in tier 3 is worth about +170 (design 5f) and a
+// Wonder at chain x8 in tier 5 is worth 120 x 8 x 2 = 1,920 gross — the
+// single-find jackpot the whole run bends around.
+(function registerFindKinds(BOB) {
+  var TIERS = [
+    { tier: 1, name: 'GLINT', baseValue: 10, color: '#7FE08A', shape: 'diamond',
+      blurb: 'A cold green spark, barely out of the fog.' },
+    { tier: 2, name: 'CACHE', baseValue: 25, color: '#4EA8A2', shape: 'hex',
+      blurb: 'A sealed box, stencilled with a dead runner\u2019s mark.' },
+    { tier: 3, name: 'RELIC', baseValue: 60, color: '#F5B942', shape: 'star',
+      blurb: 'Old brass that still remembers being a map.' },
+    { tier: 4, name: 'WONDER', baseValue: 120, color: '#FF7B54', shape: 'ring',
+      blurb: 'The shoal kept this one for itself. It will not keep it twice.' }
   ];
 
+  // id, tier, name, shape, note. One line per kind: the note is the line the
+  // discovery log prints when the find lands.
+  var KIND_ROWS = [
+    ['glint', 1, 'Glint', 'diamond', 'First light off the fog — small, honest, spendable.'],
+    ['mote', 1, 'Drift Mote', 'diamond', 'A mote of chart-dust, still warm from someone else\u2019s lamp.'],
+    ['spark', 1, 'Lantern Spark', 'diamond', 'A spark that jumped the gap between two dead beacons.'],
+    ['shard', 1, 'Glass Shard', 'diamond', 'Shipyard glass, fog-frosted, edge still sharp.'],
+    ['wisp', 1, 'Fog Wisp', 'diamond', 'It dissolves when you look straight at it. Bank it fast.'],
+    ['cache', 2, 'Cache', 'hex', 'A runner\u2019s cache, buried under a drift of chart-ash.'],
+    ['coffer', 2, 'Drowned Coffer', 'hex', 'Weighs like regret. Opens like a promise.'],
+    ['bell', 2, 'Salt Bell', 'hex', 'It rang once, for a ship that is not here anymore.'],
+    ['chart', 2, 'Torn Chart', 'hex', 'Half a chart is still a chart — the good half.'],
+    ['lens', 2, 'Dead Lens', 'hex', 'A survey lens, fogged on the inside. The fog got in.'],
+    ['relic', 3, 'Relic', 'star', 'Brass, bone and a prayer, bolted together by hand.'],
+    ['astrolabe', 3, 'Brass Astrolabe', 'star', 'It still points at a home port that burned down.'],
+    ['choir', 3, 'Salt Choir', 'star', 'Five bells that only ring in each other\u2019s company.'],
+    ['eye', 3, 'Patient Eye', 'star', 'A storm that has watched the same spot for nine hundred years.'],
+    ['anchor', 3, 'Gallow Anchor', 'star', 'Heavy enough to hold a whole run steady. For a while.'],
+    ['wonder', 4, 'Wonder', 'ring', 'The fog parts for this one. Even the fog is curious.'],
+    ['hollowstar', 4, 'Hollow Star', 'ring', 'A dead star, hollowed out, full of charts.'],
+    ['firstlight', 4, 'First Light', 'ring', 'The first light the shoal ever kept. Worth the whole gamble.']
+  ];
+
+  function tierDef(tier) {
+    for (var i = 0; i < TIERS.length; i++) {
+      if (TIERS[i].tier === tier) return TIERS[i];
+    }
+    return TIERS[0];
+  }
+
+  function buildKind(row) {
+    var tier = tierDef(row[1]);
+    return {
+      id: row[0],
+      tier: row[1],
+      name: row[2],
+      kindName: row[2],
+      shape: row[3] || tier.shape,
+      baseValue: tier.baseValue,
+      color: tier.color,
+      tierName: tier.name,
+      blurb: tier.blurb,
+      note: row[4] || tier.blurb
+    };
+  }
+
+  var KINDS = KIND_ROWS.map(buildKind);
+  var BY_ID = {};
+  KINDS.forEach(function (kind) { BY_ID[kind.id] = kind; });
+
   function listAll() {
-    return FIND_KINDS;
+    return KINDS.slice();
   }
 
   function getById(id) {
-    for (var i = 0; i < FIND_KINDS.length; i++) {
-      if (FIND_KINDS[i].id === id) return FIND_KINDS[i];
-    }
-    return FIND_KINDS[0];
+    if (BY_ID[id]) return BY_ID[id];
+    return KINDS[0];
   }
 
   function getByTier(tier) {
-    return FIND_KINDS.filter(function (k) {
-      return k.tier === tier;
-    });
+    var out = [];
+    for (var i = 0; i < KINDS.length; i++) {
+      if (KINDS[i].tier === tier) out.push(KINDS[i]);
+    }
+    return out;
+  }
+
+  function pickForSlot(rng, tier) {
+    var pool = getByTier(tier);
+    if (!pool.length) pool = KINDS;
+    if (rng && typeof rng.pick === 'function') return rng.pick(pool);
+    return pool[0];
   }
 
   BOB.register('FindKinds', {
     listAll: listAll,
     getById: getById,
-    getByTier: getByTier
+    getByTier: getByTier,
+    pickForSlot: pickForSlot,
+    tierDef: tierDef,
+    TIER_COUNT: 4,
+    KIND_COUNT: KINDS.length
   });
 })(window.BOB);

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>BANK OR BURN — burn charts to fly, chain finds x8, bank 1,000 or lose it all</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0a1a24; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  #game-shell { position: relative; width: 1280px; height: 720px; max-width: 100vw; max-height: 100vh; }
+  #game-canvas { display: block; width: 100%; height: 100%; background: #0e2a33; cursor: crosshair; }
+  #boot-note { position: absolute; left: 12px; bottom: 8px; color: #f2e8d5; opacity: 0.55;
+    font: 12px/1.4 system-ui, sans-serif; letter-spacing: 0.08em; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id = "game-shell">
+  <canvas id = "game-canvas" width = "1280" height = "720"></canvas>
+  <div id = "boot-note">BANK OR BURN — LV &ldquo;PALE LANTERN&rdquo; &middot; W THRUST &middot; SPACE SCAN &middot; F DOCK</div>
+</div>
+
+<!-- Core plumbing: registry, numbers, dice, vectors, events, keys, camera, clock. -->
+<script src = "core/namespace.js"></script>
+<script src = "core/constants.js"></script>
+<script src = "core/seededRandom.js"></script>
+<script src = "core/math2d.js"></script>
+<script src = "core/events.js"></script>
+<script src = "core/input.js"></script>
+<script src = "core/camera.js"></script>
+<script src = "core/solClock.js"></script>
+
+<!-- Sound: one tiny synth engine plus three one-job stingers. -->
+<script src = "audio/audioEngine.js"></script>
+<script src = "audio/pingSound.js"></script>
+<script src = "audio/bankChime.js"></script>
+<script src = "audio/strandSting.js"></script>
+
+<!-- Chain gamble: the one rule everything else serves. -->
+<script src = "chain/chainState.js"></script>
+<script src = "chain/chainMultiplier.js"></script>
+<script src = "chain/chainTrail.js"></script>
+<script src = "chain/chainBreak.js"></script>
+<script src = "chain/chainForecast.js"></script>
+<script src = "chain/chainHold.js"></script>
+<script src = "chain/chainMilestones.js"></script>
+<script src = "chain/chainAnalytics.js"></script>
+
+<!-- Burn to jump: charts are the fuel. -->
+<script src = "burn/jumpCost.js"></script>
+<script src = "burn/routePlanner.js"></script>
+<script src = "burn/burnExecutor.js"></script>
+<script src = "burn/burnLedger.js"></script>
+<script src = "burn/burnEffects.js"></script>
+<script src = "burn/routeGraph.js"></script>
+<script src = "burn/coursePlotter.js"></script>
+
+<!-- Oil: thrust eats it, drift is what is left. -->
+<script src = "oil/oilTank.js"></script>
+<script src = "oil/thrustPhysics.js"></script>
+<script src = "oil/oilShop.js"></script>
+<script src = "oil/driftMonitor.js"></script>
+<script src = "oil/oilTelemetry.js"></script>
+<script src = "oil/oilParticles.js"></script>
+
+<!-- Fog: five tiers, one wall that never stops coming. -->
+<script src = "fog/fogTiers.js"></script>
+<script src = "fog/fogTimeline.js"></script>
+<script src = "fog/fogFront.js"></script>
+<script src = "fog/fogWall.js"></script>
+<script src = "fog/fogBanks.js"></script>
+<script src = "fog/fogDrift.js"></script>
+<script src = "fog/fogVisibility.js"></script>
+<script src = "fog/fogHazards.js"></script>
+<script src = "fog/fogShaderCanvas.js"></script>
+<script src = "fog/fogPressure.js"></script>
+
+<!-- Beacons: the only safe ground in the shoal. -->
+<script src = "beacon/beaconData.js"></script>
+<script src = "beacon/beaconState.js"></script>
+<script src = "beacon/docking.js"></script>
+<script src = "beacon/banking.js"></script>
+<script src = "beacon/beaconDoom.js"></script>
+<script src = "beacon/beaconRouteHint.js"></script>
+<script src = "beacon/beaconServices.js"></script>
+<script src = "beacon/beaconLights.js"></script>
+
+<!-- Refits: four lines, three tiers, every purchase is a real decision. -->
+<script src = "refit/refitCatalog.js"></script>
+<script src = "refit/refitState.js"></script>
+<script src = "refit/refitEffects.js"></script>
+<script src = "refit/refitShop.js"></script>
+<script src = "refit/refitRecommendations.js"></script>
+<script src = "refit/refitVisuals.js"></script>
+<script src = "refit/refitHistory.js"></script>
+<script src = "refit/refitSummary.js"></script>
+
+<!-- Finds: 24 systems, 96 sites, 18 kinds of thing worth flying for. -->
+<script src = "find/findKinds.js"></script>
+<script src = "find/systemsCatalog.js"></script>
+<script src = "find/sitesCatalog.js"></script>
+<script src = "find/siteState.js"></script>
+<script src = "find/scanPing.js"></script>
+<script src = "find/findCollector.js"></script>
+<script src = "find/discoveryLog.js"></script>
+<script src = "find/glintBeaconCue.js"></script>
+<script src = "find/worldDatasheets.js"></script>
+<script src = "find/siteSpawner.js"></script>
+<script src = "find/findPopups.js"></script>
+<script src = "find/siteMetrics.js"></script>
+
+<!-- Feats: sixty named deeds, each one pays 25 banked charts once. -->
+<script src = "feat/featsCatalog.js"></script>
+<script src = "feat/featTracker.js"></script>
+<script src = "feat/featToast.js"></script>
+<script src = "feat/featProgress.js"></script>
+<script src = "feat/featRewards.js"></script>
+<script src = "feat/featCategories.js"></script>
+
+<!-- Storm: six sols, one Long Dark, and the ledger that keeps every number honest. -->
+<script src = "storm/longDark.js"></script>
+<script src = "storm/solArc.js"></script>
+<script src = "storm/stormClockUi.js"></script>
+<script src = "storm/stormEvents.js"></script>
+<script src = "storm/solStorms.js"></script>
+<script src = "storm/fogSurge.js"></script>
+<script src = "storm/rankCalculator.js"></script>
+<script src = "storm/debriefBuilder.js"></script>
+
+<!-- Run ledger: one append-only record is the only source of debrief truth. -->
+<script src = "runLedger/ledgerCore.js"></script>
+<script src = "runLedger/ledgerWiring.js"></script>
+<script src = "runLedger/ledgerTotals.js"></script>
+
+<!-- Rivals: three other chart-runners race the same shoal and take sites first. -->
+<script src = "rivals/rivalEngine.js"></script>
+<script src = "rivals/rivalRoutes.js"></script>
+<script src = "rivals/rivalIntel.js"></script>
+<script src = "rivals/rivalEncounters.js"></script>
+<script src = "rivals/rivalLedger.js"></script>
+
+<!-- Diagnostic: why you stranded, what it cost, how to fix it next run. -->
+<script src = "diagnostic/whyStranded.js"></script>
+<script src = "diagnostic/postmortem.js"></script>
+<script src = "diagnostic/forecastEngine.js"></script>
+<script src = "diagnostic/liveAdvice.js"></script>
+<script src = "diagnostic/decisionDilemma.js"></script>
+<script src = "diagnostic/riskMeter.js"></script>
+<script src = "diagnostic/telemetryRecorder.js"></script>
+<script src = "diagnostic/storyCallouts.js"></script>
+
+<!-- Entities: the ship, the lights, the worlds, and the dust between them. -->
+<script src = "entities/shipEntity.js"></script>
+<script src = "entities/lanternLight.js"></script>
+<script src = "entities/worldArchetypes.js"></script>
+<script src = "entities/worldTextureCache.js"></script>
+<script src = "entities/gasGiantLimb.js"></script>
+<script src = "entities/beaconEntity.js"></script>
+<script src = "entities/glintEntity.js"></script>
+<script src = "entities/debrisDust.js"></script>
+<script src = "entities/lanternStar.js"></script>
+<script src = "entities/ambientComets.js"></script>
+
+<!-- Render: deep space first, interface second, never the other way round. -->
+<script src = "render/canvasManager.js"></script>
+<script src = "render/nebulaBackdrop.js"></script>
+<script src = "render/starfieldRender.js"></script>
+<script src = "render/planetLimbRender.js"></script>
+<script src = "render/worldRender.js"></script>
+<script src = "render/fogRender.js"></script>
+<script src = "render/beaconRender.js"></script>
+<script src = "render/glintRender.js"></script>
+<script src = "render/shipRender.js"></script>
+<script src = "render/thrustPlumeRender.js"></script>
+<script src = "render/chainRender.js"></script>
+<script src = "render/scanPingRender.js"></script>
+<script src = "render/lightPoolsRender.js"></script>
+<script src = "render/sceneComposer.js"></script>
+
+<!-- Interface: big pills, big headlines, nothing smaller than the game. -->
+<script src = "ui/uiTheme.js"></script>
+<script src = "ui/oneRuleBanner.js"></script>
+<script src = "ui/topBar.js"></script>
+<script src = "ui/decisionBanner.js"></script>
+<script src = "ui/firstMoveHint.js"></script>
+<script src = "ui/discoveryLogUi.js"></script>
+<script src = "ui/controlsGridUi.js"></script>
+<script src = "ui/starChartUi.js"></script>
+<script src = "ui/routeCardsUi.js"></script>
+<script src = "ui/forecastPanelUi.js"></script>
+<script src = "ui/refitShopUi.js"></script>
+<script src = "ui/decisionModalUi.js"></script>
+<script src = "ui/strandedUi.js"></script>
+<script src = "ui/debriefUi.js"></script>
+<script src = "ui/pauseUi.js"></script>
+<script src = "ui/tooltipUi.js"></script>
+
+<!-- State, loop, profile, boot: the run starts here. -->
+<script src = "core/gameState.js"></script>
+<script src = "core/loop.js"></script>
+<script src = "core/saveRun.js"></script>
+<script src = "core/boot.js"></script>
+</body>
+</html>
