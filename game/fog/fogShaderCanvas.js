@@ -13,15 +13,21 @@
     var wave = wall.waveTime || 0;
     var coral = wall.coralPulse || 0;
     if (frac <= 0.02) return;
-    var band = frac * Math.min(w, h);
+    // The visual band is 1.6x the game fraction, so the wall reads as
+    // a mass and not a single thin line: at sol 4 (12%) the band is
+    // ~138px of layered fog instead of ~86px of dark-on-dark. The
+    // fraction itself — and the FOG WALL % in the top bar — is
+    // unchanged; only the paint is wider.
+    var band = Math.min(frac * 1.6, 0.34) * Math.min(w, h);
     ctx.save();
     // Three layers, each a wobbled band behind the last: the wall has
     // depth — a dark outer mass, a mid band, a lit inner edge — instead
-    // of one flat ribbon with a coral line.
+    // of one flat ribbon with a coral line. The mass is lifted a touch
+    // off the #06121C ground so it separates from the nebula behind it.
     var layers = [
-      { width: band, alpha: 0.88, c0: 'rgba(10, 26, 38, 0.97)', c1: 'rgba(16, 42, 54, 0.92)', c2: 'rgba(22, 58, 66, 0.55)', phase: 0 },
-      { width: band - 26, alpha: 0.55, c0: 'rgba(14, 34, 46, 0.9)', c1: 'rgba(20, 52, 64, 0.85)', c2: 'rgba(28, 70, 78, 0.5)', phase: 1.3 },
-      { width: band - 52, alpha: 0.38, c0: 'rgba(18, 44, 56, 0.85)', c1: 'rgba(26, 64, 76, 0.8)', c2: 'rgba(34, 84, 92, 0.45)', phase: 2.6 }
+      { width: band, alpha: 0.88, c0: 'rgba(14, 34, 48, 0.97)', c1: 'rgba(22, 54, 68, 0.92)', c2: 'rgba(30, 72, 82, 0.55)', phase: 0 },
+      { width: band - 26, alpha: 0.55, c0: 'rgba(18, 44, 58, 0.9)', c1: 'rgba(26, 64, 78, 0.85)', c2: 'rgba(36, 84, 94, 0.5)', phase: 1.3 },
+      { width: band - 52, alpha: 0.38, c0: 'rgba(22, 54, 68, 0.85)', c1: 'rgba(32, 76, 90, 0.8)', c2: 'rgba(42, 96, 106, 0.45)', phase: 2.6 }
     ];
     for (var l = 0; l < layers.length; l++) {
       var layer = layers[l];
@@ -43,16 +49,24 @@
       ctx.closePath();
       ctx.fill();
     }
-    ctx.globalAlpha = 0.55 + 0.4 * coral;
-    ctx.strokeStyle = '#E4572E';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    for (var y2 = 0; y2 <= h; y2 += 24) {
-      var wob2 = Math.sin(y2 * 0.02 + wave * 1.4) * 14 + Math.sin(y2 * 0.05 - wave * 0.7) * 6;
-      var px = band + wob2;
-      if (y2 === 0) ctx.moveTo(px, y2); else ctx.lineTo(px, y2);
-    }
-    ctx.stroke();
+    // The leading edge is a coral line with a soft glow behind it, so
+    // the wall's front reads at a glance instead of vanishing into
+    // the dark mass.
+    var edgeAlpha = 0.55 + 0.4 * coral;
+    var drawEdge = function (width, alpha) {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#E4572E';
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      for (var y2 = 0; y2 <= h; y2 += 24) {
+        var wob2 = Math.sin(y2 * 0.02 + wave * 1.4) * 14 + Math.sin(y2 * 0.05 - wave * 0.7) * 6;
+        var px = band + wob2;
+        if (y2 === 0) ctx.moveTo(px, y2); else ctx.lineTo(px, y2);
+      }
+      ctx.stroke();
+    };
+    drawEdge(11, edgeAlpha * 0.30);
+    drawEdge(5, edgeAlpha);
     ctx.restore();
   }
 

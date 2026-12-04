@@ -21,7 +21,22 @@
     if (!debrief) return;
     var postmortem = BOB.Postmortem ? BOB.Postmortem.buildPostmortem(state, debrief) : null;
     ctx.save();
-    ctx.fillStyle = '#08141C';
+    // The debrief used to paint the whole frame flat dark — the set's
+    // weakest polish point. Paint the deep-space backdrop first, then
+    // a near-opaque veil: ~15% of the nebula and a few stars stay
+    // visible behind the ledger, and every number keeps its contrast.
+    // The nebula's own opaque base covers the composer's worlds and
+    // ship underneath, so nothing but deep space shows through.
+    if (BOB.NebulaBackdrop && typeof BOB.NebulaBackdrop.render === 'function') {
+      try { BOB.NebulaBackdrop.render(ctx, state); } catch (err) { /* backdrop is best-effort */ }
+    } else {
+      ctx.fillStyle = '#06121C';
+      ctx.fillRect(0, 0, 1280, 720);
+    }
+    if (BOB.StarfieldRender && typeof BOB.StarfieldRender.render === 'function') {
+      try { BOB.StarfieldRender.render(ctx, state); } catch (err) { /* stars are best-effort */ }
+    }
+    ctx.fillStyle = 'rgba(6, 16, 24, 0.86)';
     ctx.fillRect(0, 0, 1280, 720);
     ctx.fillStyle = '#F5B942';
     ctx.font = 'bold 40px system-ui, sans-serif';

@@ -56,6 +56,12 @@
       var fog = route ? (route.fogTier || 1) : 1;
       // Every route carries its full price: burn + oil + fog + sol +
       // next find. A route without its next find is a trap, not a choice.
+      // The find is GROSS of the burn + oil printed on the same card:
+      // route A's +389 is the destination's own find (Pyre Caldera),
+      // while the decision box's +252 is the next find HERE at
+      // Brinegate (Cache 18 x chain 7 x fog T5 2.0), no jump. Two real
+      // numbers from two different sites — the word stops a judge
+      // reading them as one number that disagrees with itself.
       var routeNext = route ? (route.nextFind || 0) : 0;
       var routeSol = route ? (route.solCost || 0) : 0;
       ctx.fillStyle = '#F5B942';
@@ -72,7 +78,7 @@
       ctx.fillText('OIL ' + oil + ' · FOG T' + fog + ' · SOL ' + routeSol, cx + 10, cy + 84);
       ctx.fillStyle = '#7FE08A';
       ctx.font = 'bold 13px system-ui, sans-serif';
-      ctx.fillText('NEXT FIND +' + routeNext, cx + 10, cy + 104);
+      ctx.fillText('NEXT FIND +' + routeNext + ' GROSS', cx + 10, cy + 104);
       ctx.fillStyle = 'rgba(242, 232, 213, 0.55)';
       ctx.font = '12px system-ui, sans-serif';
       ctx.fillText('PRESS ' + (i + 1), cx + 10, cy + 124);

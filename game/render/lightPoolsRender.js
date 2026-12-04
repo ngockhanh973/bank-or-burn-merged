@@ -1,10 +1,11 @@
-// lightPoolsRender.js — the warm pools: star, lantern, beacons.
+// lightPoolsRender.js — the warm pools: star, lantern, beacons, ember.
 // The look of the game is dark space plus warm light, and the light comes
-// from exactly three places: the lantern star (upper right, fixed), the
-// ship's lantern (moving, pulsing with the chain), and the beacons (each
-// a small gold pool where it is safe to dock). This module lays those
-// pools down after the ships and sites are drawn, so the light sits on
-// top of the dark — additive, warm, never milky.
+// from exactly four places: the lantern star (upper right, fixed), the
+// ship's lantern (moving, pulsing with the chain), the beacons (each
+// a small gold pool where it is safe to dock), and a distant ember star
+// low-left, so the bottom-left quadrant of the frame is not flat dark.
+// This module lays those pools down after the ships and sites are drawn,
+// so the light sits on top of the dark — additive, warm, never milky.
 (function registerLightPoolsRender(BOB) {
   function render(ctx, state) {
     ctx.save();
@@ -38,6 +39,17 @@
       ctx.arc(bp.x, bp.y, 110, 0, Math.PI * 2);
       ctx.fill();
     }
+    // The ember star: a fixed warm pool low-left, the fourth light.
+    // Low alpha, same gold as the lantern — it warms the quadrant
+    // without lifting the nebula toward milky.
+    var ember = ctx.createRadialGradient(170, 612, 6, 170, 612, 210);
+    ember.addColorStop(0, 'rgba(255, 190, 100, 0.10)');
+    ember.addColorStop(0.55, 'rgba(255, 170, 80, 0.05)');
+    ember.addColorStop(1, 'rgba(255, 170, 80, 0)');
+    ctx.fillStyle = ember;
+    ctx.beginPath();
+    ctx.arc(170, 612, 210, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 

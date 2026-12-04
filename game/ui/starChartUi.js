@@ -77,6 +77,10 @@
       }
       ctx.stroke();
     }
+    // Labels are collected first and drawn after the pass below:
+    // two tier-4 neighbours (shot 2: Brinegate / Widow's Lantern)
+    // print ~14px apart and read as one doubled label otherwise.
+    var labels = [];
     for (var s = 0; s < systems.length; s++) {
       var sys = systems[s];
       var pos = toChart(sys.mapX, sys.mapY);
@@ -108,7 +112,6 @@
         ctx.fill();
       }
       if (isCurrent || isHovered || tier >= 4) {
-        ctx.fillStyle = '#F2E8D5';
         ctx.font = 'bold 12px system-ui, sans-serif';
         // The label goes right of the node — unless the node sits at
         // the panel's right edge, where it flips to the left, right
@@ -116,20 +119,55 @@
         var label = sys.name.toUpperCase();
         var rightEdge = r.x + r.w - 8;
         var labelW = ctx.measureText(label).width;
+        var entry = { text: label, x: pos.x + 12, y: pos.y + 4, align: 'left', w: labelW };
         if (pos.x + 12 + labelW > rightEdge && pos.x - 12 - labelW > r.x + 8) {
-          ctx.textAlign = 'right';
-          ctx.fillText(label, pos.x - 12, pos.y + 4);
-          ctx.textAlign = 'left';
+          entry.x = pos.x - 12;
+          entry.align = 'right';
         } else {
           var maxW = rightEdge - (pos.x + 12);
-          while (label.length > 2 && ctx.measureText(label).width > maxW) {
-            label = label.slice(0, -2);
+          while (entry.text.length > 2 && ctx.measureText(entry.text).width > maxW) {
+            entry.text = entry.text.slice(0, -2);
           }
-          if (label.length < sys.name.length) label = label.slice(0, -1) + '…';
-          ctx.fillText(label, pos.x + 12, pos.y + 4);
+          if (entry.text.length < sys.name.length) entry.text = entry.text.slice(0, -1) + '…';
+          entry.w = ctx.measureText(entry.text).width;
         }
+        labels.push(entry);
       }
     }
+    // Collision pass: each label is checked against EVERY label above
+    // it, not just its neighbour in sorted order — the old adjacent-
+    // only pass missed the shot-2 stack, because Cinder Shoal shares
+    // Widow's Lantern's baseline and sorts between it and Brinegate.
+    // A 12px label needs ~22px of baseline room: the old code printed
+    // Widow's Lantern and Brinegate 14px apart, reading as one
+    // doubled label. The lower label drops BELOW its node — the node
+    // itself then sits between the two labels, and both stay legible.
+    for (var pass = 0; pass < 4; pass++) {
+      labels.sort(function (a, b) { return a.y - b.y; });
+      var moved = false;
+      for (var li = 0; li < labels.length; li++) {
+        var below = labels[li];
+        for (var ai = 0; ai < li; ai++) {
+          var above = labels[ai];
+          var aLeft = above.align === 'right' ? above.x - above.w : above.x;
+          var bLeft = below.align === 'right' ? below.x - below.w : below.x;
+          var hOverlap = aLeft < bLeft + below.w && bLeft < aLeft + above.w;
+          if (hOverlap && below.y - above.y < 22 && below.y - above.y >= 0) {
+            below.y = above.y + 22;
+            moved = true;
+          }
+        }
+      }
+      if (!moved) break;
+    }
+    ctx.fillStyle = '#F2E8D5';
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    for (var di = 0; di < labels.length; di++) {
+      var lab = labels[di];
+      ctx.textAlign = lab.align;
+      ctx.fillText(lab.text, lab.x, lab.y);
+    }
+    ctx.textAlign = 'left';
     var rivals = (state.rivals && state.rivals.list) || [];
     for (var v = 0; v < rivals.length; v++) {
       var rival = rivals[v];

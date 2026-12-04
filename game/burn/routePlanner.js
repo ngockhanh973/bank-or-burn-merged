@@ -31,7 +31,10 @@
       // average base of its unharvested sites, times the next chain
       // level, times the fog there. That is why the three routes print
       // three different numbers even in the same fog tier (audited
-      // shot 2: +231 / +300 / +360, all T5).
+      // shot 2: +231 / +300 / +360, all T5). The figure is GROSS of
+      // the burn + oil on the same card — the decision box's +252 is
+      // a different site (the next find HERE, no jump), not this
+      // number disagreeing with itself.
       var nextFind = 0;
       var destSites = (state.sites || []).filter(function (s) { return s.systemId === pick.sys.id && !s.harvested; });
       if (destSites.length) {
@@ -60,7 +63,7 @@
         solCost: solCosts[band],
         path: [current, pick.sys.id],
         systems: [current, pick.sys.id],
-        line: 'ROUTE ' + 'ABC'[index] + ' — ' + pick.sys.name.toUpperCase() + ' · BURN ' + cost.charts + ' · OIL ' + cost.oil + ' · FOG T' + fogTier + ' · NEXT FIND +' + nextFind
+        line: 'ROUTE ' + 'ABC'[index] + ' — ' + pick.sys.name.toUpperCase() + ' · BURN ' + cost.charts + ' · OIL ' + cost.oil + ' · FOG T' + fogTier + ' · NEXT FIND +' + nextFind + ' GROSS'
       };
     });
   }

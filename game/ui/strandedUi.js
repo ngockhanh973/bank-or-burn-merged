@@ -20,7 +20,10 @@
     if (!chainBreak.active && !(state.lastStrandReport)) return;
     var report = BOB.WhyStranded ? BOB.WhyStranded.buildReport(state) : { headline: 'STRANDED.', lines: [] };
     ctx.save();
-    ctx.fillStyle = 'rgba(20, 8, 6, 0.82)';
+    // The veil is dim enough for a fail screen but thin enough that
+    // the nebula behind it stays visible — the old 0.82 left the frame
+    // nearly black. Text still sits on ~72% dark, so contrast holds.
+    ctx.fillStyle = 'rgba(20, 8, 6, 0.72)';
     ctx.fillRect(0, 0, 1280, 720);
     ctx.fillStyle = '#E4572E';
     ctx.font = 'bold 40px system-ui, sans-serif';
