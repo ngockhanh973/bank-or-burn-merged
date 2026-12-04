@@ -9,7 +9,7 @@
   var ARCHETYPES = {
     ocean: { bands: ['#0E3A3A', '#175456', '#287778', '#4EA8A2'], ring: false, craters: 0, glow: '#4EA8A2', limb: '#F2E8D5', note: 'banded teal water' },
     tide: { bands: ['#123F3A', '#1E5A4E', '#3E7A5A', '#7FE08A'], ring: false, craters: 2, glow: '#7FE08A', limb: '#F2E8D5', note: 'tide scars, green light' },
-    ringed: { bands: ['#6B5636', '#8A6F45', '#C9A86A', '#E8C97E'], ring: true, craters: 0, glow: '#F5B942', limb: '#FFE49E', note: 'gold bands, wide rings' },
+    ringed: { bands: ['#4A3A20', '#6B5636', '#8A6F45', '#C9A86A'], ring: true, craters: 0, glow: '#F5B942', limb: '#FFE49E', note: 'gold bands, wide rings' },
     ice: { bands: ['#5A7FA8', '#7FA8C8', '#9FD8E8', '#D8F0F8'], ring: false, craters: 3, glow: '#9FD8E8', limb: '#FFFFFF', note: 'pale ice, crystal cracks' },
     spire: { bands: ['#3A2F52', '#5A4480', '#8A7FB8', '#B8A8D8'], ring: false, craters: 1, glow: '#FFE49E', limb: '#F2E8D5', note: 'violet spire, gold tip' },
     deadmoon: { bands: ['#2E2620', '#4A4038', '#6B5B4A', '#8A7A66'], ring: false, craters: 8, glow: '#FF7B54', limb: '#C9A86A', note: 'cratered, rust-lit' },
@@ -42,6 +42,16 @@
     ctx.ellipse(x - r * 0.3, y - r * 0.45, r * 0.55, r * 0.22, -0.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
+    // Terminator: the night side. A planet with no dark side is a
+    // poster; the shadow is what makes the lit rim read as light.
+    var night = ctx.createRadialGradient(x + r * 0.55, y + r * 0.55, r * 0.1, x + r * 0.55, y + r * 0.55, r * 1.15);
+    night.addColorStop(0, 'rgba(4, 8, 12, 0.55)');
+    night.addColorStop(0.6, 'rgba(4, 8, 12, 0.28)');
+    night.addColorStop(1, 'rgba(4, 8, 12, 0)');
+    ctx.fillStyle = night;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
     if (style.craters > 0) {
       ctx.fillStyle = 'rgba(8, 20, 28, 0.35)';
       for (var c = 0; c < style.craters; c++) {
@@ -63,13 +73,13 @@
     ctx.restore();
     if (style.ring) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(232, 201, 126, 0.85)';
-      ctx.lineWidth = r * 0.06;
+      ctx.strokeStyle = 'rgba(232, 201, 126, 0.55)';
+      ctx.lineWidth = r * 0.045;
       ctx.beginPath();
       ctx.ellipse(x, y, r * 1.7, r * 0.34, -0.28, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(245, 185, 66, 0.5)';
-      ctx.lineWidth = r * 0.03;
+      ctx.strokeStyle = 'rgba(245, 185, 66, 0.32)';
+      ctx.lineWidth = r * 0.022;
       ctx.beginPath();
       ctx.ellipse(x, y, r * 1.95, r * 0.4, -0.28, 0, Math.PI * 2);
       ctx.stroke();

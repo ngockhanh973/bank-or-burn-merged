@@ -52,6 +52,14 @@
     if (entry.refitId) e.refitId = entry.refitId;
     if (typeof entry.lostValue === 'number') e.lostValue = entry.lostValue;
     if (typeof entry.oilAt === 'number') e.oilAt = entry.oilAt;
+    // The strand/bank reports read these back: a whitelist that drops
+    // them makes the report fall back to the wrong system, the wrong
+    // dry time, and "A BEACON" instead of the beacon's name.
+    if (entry.beaconName) e.beaconName = entry.beaconName;
+    if (entry.systemName) e.systemName = entry.systemName;
+    if (typeof entry.drySec === 'number') e.drySec = entry.drySec;
+    if (typeof entry.holdCount === 'number') e.holdCount = entry.holdCount;
+    if (typeof entry.jumps === 'number') e.jumps = entry.jumps;
     ledger.entries.push(e);
     var t = ledger.totals;
     if (e.kind === 'bank') {

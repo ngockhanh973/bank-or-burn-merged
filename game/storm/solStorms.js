@@ -7,12 +7,12 @@
 // the run. Effects are restored when the sol ends.
 (function registerSolStorms(BOB) {
   var STORMS = [
-    { sol: 1, name: 'First Light', effectText: 'Calm. The shoal lets you learn it.', fogTierDelta: 0, wallDelta: 0, rivalGainDelta: 0 },
-    { sol: 2, name: 'Ember Rain', effectText: 'The fog pushes in early — wall +6%, rivals gain +10.', fogTierDelta: 0, wallDelta: 0.06, rivalGainDelta: 10 },
-    { sol: 3, name: 'Fog Surge', effectText: 'Fog +1 tier everywhere this sol — finds pay more, strands bite harder.', fogTierDelta: 1, wallDelta: 0.08, rivalGainDelta: 0 },
-    { sol: 4, name: 'Lantern Flare', effectText: 'Your system pays one tier higher — fly where the flare is.', fogTierDelta: 0, wallDelta: 0, rivalGainDelta: -10, localTierDelta: 1 },
-    { sol: 5, name: 'Dead Calm', effectText: 'The fog pauses — wall -5%. The quiet before the dark.', fogTierDelta: 0, wallDelta: -0.05, rivalGainDelta: -15 },
-    { sol: 6, name: 'The Long Dark', effectText: 'The end. Fog +1 everywhere, wall +12%. Bank everything.', fogTierDelta: 1, wallDelta: 0.12, rivalGainDelta: 0 }
+    { sol: 1, name: 'First Light', effectText: 'Calm. Learn the shoal.', fogTierDelta: 0, wallDelta: 0, rivalGainDelta: 0 },
+    { sol: 2, name: 'Ember Rain', effectText: 'Wall +6% early, rivals +10.', fogTierDelta: 0, wallDelta: 0.06, rivalGainDelta: 10 },
+    { sol: 3, name: 'Fog Surge', effectText: 'Fog +1 everywhere — pays more, bites harder.', fogTierDelta: 1, wallDelta: 0.08, rivalGainDelta: 0 },
+    { sol: 4, name: 'Lantern Flare', effectText: 'Local fog +1 — fly where the flare is.', fogTierDelta: 0, wallDelta: 0, rivalGainDelta: -10, localTierDelta: 1 },
+    { sol: 5, name: 'Dead Calm', effectText: 'Wall -5%. The quiet before the dark.', fogTierDelta: 0, wallDelta: -0.05, rivalGainDelta: -15 },
+    { sol: 6, name: 'The Long Dark', effectText: 'Fog +1, wall +12%. Bank everything.', fogTierDelta: 1, wallDelta: 0.12, rivalGainDelta: 0 }
   ];
 
   function stormForSol(sol) {

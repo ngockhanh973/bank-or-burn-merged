@@ -77,7 +77,15 @@
     });
   }
 
+  // The planner owns route planning (burn, oil with the engine refit
+  // discount, fog tier, next find from the destination's own sites,
+  // sol cost). This function only delegates — a second copy of the
+  // math here would drift from the planner's, and did: the old copy
+  // printed undiscounted oil and no next find at all.
   function buildCandidateRoutes(state) {
+    if (BOB.RoutePlanner && typeof BOB.RoutePlanner.planRoutes === 'function') {
+      try { return BOB.RoutePlanner.planRoutes(state); } catch (err) { /* fall through to the local build */ }
+    }
     var current = state.currentSystemId || 'sys-01';
     var systems = state.systems || [];
     var byId = {};
@@ -95,8 +103,14 @@
     var bands = ['near', 'mid', 'far'];
     var burn = { near: 1, mid: 2, far: 3 };
     var oil = { near: 10, mid: 7, far: 5 };
+    var solCosts = { near: 0.3, mid: 0.4, far: 0.2 };
     return picks.map(function (pick, index) {
       var band = bands[index];
+      var fogTier = pick.sys.currentFogTier || 1;
+      var nextFind = 0;
+      if (BOB.ChainMultiplier && typeof BOB.ChainMultiplier.estimateNextFind === 'function') {
+        try { nextFind = BOB.ChainMultiplier.estimateNextFind(state.chain, fogTier); } catch (err) { nextFind = 0; }
+      }
       return {
         id: 'ABC'[index],
         name: pick.sys.name,
@@ -105,7 +119,9 @@
         band: band,
         burnCharts: burn[band],
         oilCost: oil[band],
-        fogTier: pick.sys.currentFogTier || 1,
+        fogTier: fogTier,
+        nextFind: nextFind,
+        solCost: solCosts[band],
         distance: Math.round(pick.d),
         path: [current, pick.sys.id],
         systems: [current, pick.sys.id]

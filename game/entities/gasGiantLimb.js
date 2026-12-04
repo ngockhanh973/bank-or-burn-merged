@@ -31,13 +31,20 @@
     ctx.beginPath();
     ctx.arc(geo.cx, geo.cy, geo.r, 0, Math.PI * 2);
     ctx.clip();
-    var bands = ['#6B5636', '#8A6F45', '#C9A86A', '#E8C97E', '#A8814E', '#D8B878'];
+    var bands = ['#4A3A20', '#6B5636', '#8A6F45', '#C9A86A', '#A8814E', '#D8B878'];
     for (var i = 0; i < bands.length; i++) {
       ctx.fillStyle = bands[i];
       var bandH = (geo.r * 2) / bands.length;
       var wobble = Math.sin(t * 0.12 + i * 1.9) * 10;
       ctx.fillRect(geo.cx - geo.r, geo.cy - geo.r + i * bandH + wobble, geo.r * 2, bandH + 2);
     }
+    // Terminator along the limb's lower edge: the night side, so the
+    // limb reads as a sphere's edge, not a flat poster.
+    var night = ctx.createLinearGradient(0, geo.cy + geo.r * 0.2, 0, geo.cy + geo.r);
+    night.addColorStop(0, 'rgba(4, 8, 12, 0)');
+    night.addColorStop(1, 'rgba(4, 8, 12, 0.55)');
+    ctx.fillStyle = night;
+    ctx.fillRect(geo.cx - geo.r, geo.cy - geo.r, geo.r * 2, geo.r * 2);
     ctx.globalAlpha = 0.20;
     ctx.fillStyle = '#FFE49E';
     ctx.beginPath();

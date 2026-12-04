@@ -78,7 +78,7 @@
       }
       board.sort(function (a, b) { return b.banked - a.banked; });
       for (var b = 0; b < board.length; b++) {
-        rivalLines.push((b + 1) + '. ' + board[b].name + ' — ' + board[b].banked + (board[b].isPlayer ? ' (YOU)' : ''));
+        rivalLines.push((b + 1) + '. ' + board[b].name + ' — ' + board[b].banked);
       }
     }
     var lines = [];

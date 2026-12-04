@@ -24,7 +24,7 @@
     if (state.ship && state.ship.docked) return;
     var hold = chain.totalHoldValue || 0;
     var next = chain.nextFindValue || 0;
-    var text = 'CHAIN x' + level + ' — BANK NOW +' + hold + ' SAFE  ·  PUSH ON +' + next + ' — STRAND LOSES ' + hold;
+    var text = 'CHAIN x' + level + ' — BANK +' + hold + ' SAFE  ·  PUSH ON +' + next + '  ·  STRAND −' + hold;
     ctx.save();
     ctx.font = 'bold 16px system-ui, sans-serif';
     var tw = ctx.measureText(text).width;

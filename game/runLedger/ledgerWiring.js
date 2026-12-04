@@ -165,6 +165,11 @@
         chainLevel: p.chainLevel || p.brokenLevel || 0,
         fogTier: p.fogTier || currentFogTier(state),
         oilAt: typeof p.oilAt === 'number' ? p.oilAt : ((state.oil && state.oil.current) || 0),
+        drySec: typeof p.drySec === 'number' ? p.drySec : undefined,
+        systemId: p.systemId || state.currentSystemId || null,
+        systemName: p.systemName || null,
+        holdCount: typeof p.holdCount === 'number' ? p.holdCount : undefined,
+        jumps: typeof p.jumps === 'number' ? p.jumps : undefined,
         sol: (state.clock && state.clock.sol) || 1,
         label: 'STRANDED — LOST ' + (p.lostValue || p.lost || p.amount || 0)
       });

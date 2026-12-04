@@ -31,10 +31,11 @@
     ctx.fillText('FORECAST — WHAT THE FOG DOES NEXT', r.x + 14, r.y + 26);
     var lines = forecast.lines || [];
     ctx.font = '14px system-ui, sans-serif';
-    for (var i = 0; i < Math.min(lines.length, 5); i++) {
-      var isWarn = (forecast.warnings || []).some(function (w) { return lines[i].indexOf(w.text.split(' ')[0]) >= 0; });
+    for (var i = 0; i < Math.min(lines.length, 6); i++) {
+      var line = String(lines[i]);
+      var isWarn = (forecast.warnings || []).some(function (w) { return line.indexOf(String(w.text).split(' ')[0]) >= 0; });
       ctx.fillStyle = isWarn ? '#FF7B54' : '#F2E8D5';
-      ctx.fillText('· ' + lines[i], r.x + 14, r.y + 52 + i * 22);
+      ctx.fillText('· ' + line, r.x + 14, r.y + 50 + i * 20);
     }
     var advice = BOB.LiveAdvice ? BOB.LiveAdvice.getAdvice(state) : null;
     if (advice) {
@@ -44,9 +45,11 @@
       ctx.fill();
       ctx.fillStyle = '#F5B942';
       ctx.font = 'bold 13px system-ui, sans-serif';
-      var text = 'BEST NOW: ' + advice.text;
-      if (ctx.measureText(text).width > r.w - 48) {
-        text = text.slice(0, 110) + '…';
+      // The advice already says BEST NOW — never prefix it twice.
+      var text = String(advice.text || '');
+      if (text.indexOf('BEST NOW:') !== 0) text = 'BEST NOW: ' + text;
+      while (text.length > 4 && ctx.measureText(text).width > r.w - 48) {
+        text = text.slice(0, -4) + '…';
       }
       ctx.fillText(text, r.x + 24, r.y + r.h - 26);
     }

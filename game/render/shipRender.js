@@ -27,6 +27,17 @@
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(angle);
+    // The lantern's own light pool, behind the hull: the ship sits in
+    // gold, so the dark hull reads against dark space instead of
+    // vanishing into it.
+    var glow = ctx.createRadialGradient(0, 0, 8, 0, 0, 84);
+    glow.addColorStop(0, 'rgba(245, 185, 66, 0.22)');
+    glow.addColorStop(0.55, 'rgba(245, 185, 66, 0.08)');
+    glow.addColorStop(1, 'rgba(245, 185, 66, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, 84, 0, Math.PI * 2);
+    ctx.fill();
     ctx.globalAlpha = 0.35;
     ctx.fillStyle = '#02060A';
     ctx.beginPath();
@@ -34,7 +45,7 @@
     ctx.fill();
     ctx.globalAlpha = 1;
 
-    ctx.fillStyle = '#1E2A33';
+    ctx.fillStyle = '#33505F';
     ctx.beginPath();
     ctx.moveTo(40, 0);
     ctx.lineTo(18, -13);
@@ -45,8 +56,16 @@
     ctx.lineTo(18, 13);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#3A4A55';
+    ctx.strokeStyle = '#8FB8C8';
     ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Rim light on the lantern side: a gold edge the eye catches first.
+    ctx.strokeStyle = 'rgba(245, 185, 66, 0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(40, 0);
+    ctx.lineTo(18, -13);
+    ctx.lineTo(-30, -15);
     ctx.stroke();
     ctx.strokeStyle = 'rgba(58, 74, 85, 0.9)';
     ctx.lineWidth = 1;
@@ -60,16 +79,16 @@
     ctx.stroke();
     ctx.fillStyle = '#2A3844';
     ctx.fillRect(6, -8, 14, 16);
-    ctx.fillStyle = '#46586A';
+    ctx.fillStyle = '#6E8FA8';
     ctx.fillRect(8, -6, 10, 3);
     ctx.fillRect(8, 3, 10, 3);
     ctx.fillStyle = rim;
     ctx.beginPath();
-    ctx.arc(2, 0, 5.5, 0, Math.PI * 2);
+    ctx.arc(2, 0, 7, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#FFF3C4';
     ctx.beginPath();
-    ctx.arc(2, 0, 2.8, 0, Math.PI * 2);
+    ctx.arc(2, 0, 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = rim;
     ctx.lineWidth = 2;

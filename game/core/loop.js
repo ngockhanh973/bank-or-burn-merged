@@ -199,6 +199,15 @@
     var chain = state.chain || {};
     var lost = chain.totalHoldValue || 0;
     var level = chain.level || 0;
+    // Capture the break's own numbers BEFORE the emergency refill:
+    // the refill sets oil to 25, so reading oil.current after it (or
+    // in a later event handler) reports 25 at a break that happened on
+    // an empty tank, and the dry timer resets to 0 on the next step.
+    // The tank was dry for the grace period — that is the honest dry
+    // time, and it is what the diagnostic prints.
+    var oilAtBreak = (state.oil && state.oil.current) || 0;
+    var drySeconds = (state.oilTelemetry && state.oilTelemetry.dryTimer) || state._strandGrace || 0;
+    var strandFog = currentFogTier(state);
     if (BOB.ChainBreak && typeof BOB.ChainBreak.startBreak === 'function') {
       try { BOB.ChainBreak.startBreak(state, level, lost); } catch (err) { /* break is best-effort */ }
     } else {
@@ -214,9 +223,11 @@
     state.lastStrandReport = {
       chainLevel: level,
       lostValue: lost,
-      oilAt: (state.oil && state.oil.current) || 0,
-      fogTier: currentFogTier(state),
+      oilAt: oilAtBreak,
+      drySec: Math.round(drySeconds * 10) / 10,
+      fogTier: strandFog,
       systemId: state.currentSystemId,
+      systemName: systemNameFor(state, state.currentSystemId),
       sol: (state.clock && state.clock.sol) || 1,
       jumps: (state.telemetry && state.telemetry.jumps) || 0,
       holdCount: (chain.hold && chain.hold.length) || 0
@@ -235,7 +246,7 @@
     }
     if (state.oil) state.oil.current = Math.min(state.oil.max || 100, 25);
     if (BOB.Events) {
-      try { BOB.Events.emit('strand', { lostValue: lost, chainLevel: level, oilAt: (state.oil && state.oil.current) || 0, fogTier: currentFogTier(state) }); } catch (err) { /* event is best-effort */ }
+      try { BOB.Events.emit('strand', { lostValue: lost, chainLevel: level, oilAt: oilAtBreak, drySec: Math.round(drySeconds * 10) / 10, fogTier: strandFog, systemId: state.currentSystemId, systemName: state.lastStrandReport.systemName, sol: state.lastStrandReport.sol, jumps: state.lastStrandReport.jumps, holdCount: state.lastStrandReport.holdCount }); } catch (err) { /* event is best-effort */ }
     }
     if (BOB.StrandSting) {
       try { BOB.StrandSting.play(state); } catch (err) { /* sound is best-effort */ }
@@ -252,6 +263,14 @@
       if (state.systems[i].id === state.currentSystemId) return state.systems[i].currentFogTier || 1;
     }
     return 1;
+  }
+
+  function systemNameFor(state, systemId) {
+    if (!state.systems || !systemId) return null;
+    for (var i = 0; i < state.systems.length; i++) {
+      if (state.systems[i].id === systemId) return state.systems[i].name || null;
+    }
+    return null;
   }
 
   function updatePickups(state) {

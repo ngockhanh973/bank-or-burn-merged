@@ -31,8 +31,12 @@
     if (!camera || !state) return camera;
     var ship = state.ship || {};
     var step = typeof dt === 'number' && dt > 0 ? dt : 0.016;
-    var tx = (ship.x || 0) - 640;
-    var ty = (ship.y || 0) - 360 + (camera.panOffsetY || 36);
+    // Center convention: camera.x/y is the world point at screen
+    // center (worldToScreen adds 640/360, screenToWorld subtracts
+    // them). The ship sits 36px above center so the flight ahead
+    // reads below it.
+    var tx = (ship.x || 0);
+    var ty = (ship.y || 0) + (camera.panOffsetY || 36);
     camera.targetX = tx;
     camera.targetY = ty;
     var k = Math.min(1, step * 4.5);

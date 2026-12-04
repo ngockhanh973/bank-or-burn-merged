@@ -30,11 +30,11 @@
     if (sol < merrowSol) {
       lines.push('FOG FRONT: TIER 3 REACHES MERROW IN ' + (merrowSol - sol) + ' SOL' + (merrowSol - sol > 1 ? 'S' : ''));
     } else {
-      lines.push('FOG FRONT: TIER 3 HAS REACHED MERROW — THE TIDE WORLD IS HARD FOG NOW');
+      lines.push('FOG FRONT: TIER 3 REACHED MERROW — HARD FOG NOW');
       warnings.push({ kind: 'fog', systemId: 'sys-02', text: 'Merrow is tier 3+ fog — finds pay x1.5, strands bite harder' });
     }
     var nextSol = Math.min(6, sol + 1);
-    lines.push('SOL ' + nextSol + ': FOG TIER RISES ONE STEP EVERYWHERE — THE RIM PAYS DOUBLE, AND BITES DOUBLE');
+    lines.push('SOL ' + nextSol + ': FOG +1 EVERYWHERE — RIM PAYS DOUBLE, BITES DOUBLE');
     var storms = state.solStorms || [];
     for (var s = 0; s < storms.length; s++) {
       var storm = storms[s];
@@ -49,11 +49,13 @@
     }
     lines.push(lit + ' OF ' + beacons.length + ' BEACONS STILL LIT');
     // Rival forecast: a rival banking ahead of the player is a forecast
-    // line, not a sidebar — the same warning class as the fog.
+    // line, not a sidebar — the same warning class as the fog. The
+    // forecast returns an object; the panel prints strings, so push
+    // its .line, never the object.
     if (BOB.RivalForecast && typeof BOB.RivalForecast.forecastLine === 'function') {
       try {
         var rivalLine = BOB.RivalForecast.forecastLine(state, sol);
-        if (rivalLine) lines.push(rivalLine);
+        if (rivalLine) lines.push(typeof rivalLine === 'string' ? rivalLine : (rivalLine.line || ''));
       } catch (e) { /* the rival line is advisory, never fatal */ }
     }
     return {

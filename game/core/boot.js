@@ -236,14 +236,70 @@
     ship.beaconDist = 140;
     state.ship = ship;
     if (state.camera) {
-      state.camera.x = ship.x - 640;
-      state.camera.y = ship.y - 360;
+      // Center convention (see camera.js): the camera holds the world
+      // point at screen center; the ship sits 36px above center.
+      state.camera.x = ship.x;
+      state.camera.y = ship.y + 36;
       state.camera.targetX = state.camera.x;
       state.camera.targetY = state.camera.y;
       state.camera.zoom = 1;
       state.camera.targetZoom = 1;
     }
     return { beacon: beacon, system: sys };
+  }
+
+  // Un-harvest the current system's sites (the player is HERE — there
+  // must be something left to find), and harvest the same number
+  // elsewhere so the count stays at targetCount.
+  function refreshCurrentSystemSites(state, targetCount) {
+    var sites = state.sites || [];
+    for (var i = 0; i < sites.length; i++) {
+      if (sites[i].systemId === state.currentSystemId && sites[i].harvested) {
+        sites[i].harvested = false;
+      }
+    }
+    var harvested = 0;
+    for (var j = 0; j < sites.length; j++) if (sites[j].harvested) harvested++;
+    for (var k = 0; k < sites.length && harvested < targetCount; k++) {
+      if (!sites[k].harvested && sites[k].systemId !== state.currentSystemId) {
+        sites[k].harvested = true;
+        harvested++;
+      }
+    }
+    if (state.stats) state.stats.findsCount = harvested;
+  }
+
+  // The log, from the staged run's own finds: the last five harvested
+  // sites, newest last, each valued by the game's formula (base x
+  // chain x fog) at the chain the climb had reached.
+  function addLogEntries(state) {
+    var harvested = (state.sites || []).filter(function (s) { return s.harvested; });
+    var tail = harvested.slice(-5);
+    var chains = [2, 3, 4, 5, 6];
+    var mults = [1, 1.25, 1.5, 1.75, 2];
+    for (var i = 0; i < tail.length; i++) {
+      var site = tail[i];
+      var sys = findSystem(state, site.systemId);
+      var fog = (sys && sys.currentFogTier) || 1;
+      var level = chains[i % chains.length];
+      var value = Math.round(site.baseValue * level * mults[Math.max(0, Math.min(4, fog - 1))]);
+      if (BOB.DiscoveryLog && typeof BOB.DiscoveryLog.addEntry === 'function') {
+        try {
+          BOB.DiscoveryLog.addEntry(state, {
+            name: site.name, value: value, chainLevel: level,
+            fogTier: fog, kind: 'find',
+            sol: (state.clock && state.clock.sol) || 1
+          });
+        } catch (err) { /* the log is best-effort */ }
+      }
+    }
+  }
+
+  function markOnboarded(state) {
+    state.onboarding = {
+      hasFoundFirst: true, hasBankedFirst: true,
+      hasScanned: true, hasJumped: true, arrowPulse: 0
+    };
   }
 
   function baseRun(state) {
@@ -300,6 +356,13 @@
     ]);
     if (state.oil) { state.oil.current = 66; state.oil.max = 100; }
     placeShipAtBeacon(state, 'Brinegate');
+    refreshCurrentSystemSites(state, 21);
+    addLogEntries(state);
+    markOnboarded(state);
+    // The thesis line stays on the frame for the shot, even though
+    // the run is mid-way: the banner is the game's one rule, and the
+    // shot is its cover.
+    state.showTitle = true;
     setNextFindFromNearestSite(state);
     state.mode = 'play';
   }
@@ -327,7 +390,7 @@
       chainLevel: 7, brokenLevel: 7, oilAt: 0, fogTier: 5,
       systemId: pyre ? pyre.id : 'sys-09',
       systemName: pyre ? pyre.name : 'Pyre Caldera',
-      holdCount: 2, jumps: 5, sol: 4,
+      holdCount: 2, jumps: 5, sol: 4, drySec: 2.2,
       label: 'STRANDED AT CHAIN x7 — LOST 369 AT PYRE CALDERA'
     };
     BOB.RunLedger.record(state, strand);
@@ -356,19 +419,22 @@
     if (pyre) {
       state.currentSystemId = pyre.id;
       var ship = state.ship || {};
-      ship.x = (pyre.x || 0) + 60;
-      ship.y = (pyre.y || 0) + 40;
+      ship.x = (pyre.mapX || 0) + 60;
+      ship.y = (pyre.mapY || 0) + 40;
       ship.vx = 0;
       ship.vy = 0;
       ship.angle = -Math.PI / 2;
       state.ship = ship;
       if (state.camera) {
-        state.camera.x = ship.x - 640;
-        state.camera.y = ship.y - 360;
+        state.camera.x = ship.x;
+        state.camera.y = ship.y + 36;
         state.camera.targetX = state.camera.x;
         state.camera.targetY = state.camera.y;
       }
     }
+    addLogEntries(state);
+    markOnboarded(state);
+    state.showTitle = true;
     state.mode = 'play';
   }
 
@@ -390,7 +456,7 @@
       chainLevel: 7, brokenLevel: 7, oilAt: 0, fogTier: 5,
       systemId: pyre ? pyre.id : 'sys-09',
       systemName: pyre ? pyre.name : 'Pyre Caldera',
-      holdCount: 2, jumps: 5, sol: 4,
+      holdCount: 2, jumps: 5, sol: 4, drySec: 2.2,
       label: 'STRANDED AT CHAIN x7 — LOST 369 AT PYRE CALDERA'
     });
     milestone(state, 4, 7);

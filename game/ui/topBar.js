@@ -32,7 +32,7 @@
     ctx.save();
     ctx.fillStyle = 'rgba(8, 20, 28, 0.82)';
     ctx.beginPath();
-    ctx.roundRect(x, y, 560, h, 10);
+    ctx.roundRect(x, y, 640, h, 10);
     ctx.fill();
     ctx.strokeStyle = 'rgba(245, 185, 66, 0.35)';
     ctx.lineWidth = 1.5;
@@ -48,7 +48,7 @@
       if (sub) {
         ctx.fillStyle = 'rgba(242, 232, 213, 0.55)';
         ctx.font = '11px system-ui, sans-serif';
-        ctx.fillText(sub, sx + ctx.measureText(String(value)).width + 8, y + 44);
+        ctx.fillText(sub, sx + ctx.measureText(String(value)).width + 12, y + 44);
       }
     }
     stat(x + 14, 'BANKED', banked, '#F5B942', '/ 1,000');
@@ -56,11 +56,11 @@
     var oilColor = oilNow <= 10 ? '#E4572E' : oilNow <= 22 ? '#FFB347' : '#7FE08A';
     stat(x + 268, 'OIL', oilNow, oilColor, '/ ' + oilMax);
     var chainColor = level >= 6 ? '#E4572E' : level >= 4 ? '#FFB347' : '#F5B942';
-    stat(x + 386, 'CHAIN', 'x' + level, chainColor, 'MAX x8');
+    stat(x + 386, 'CHAIN', 'x' + level, chainColor, null);
     if (spendable !== banked) {
       ctx.fillStyle = 'rgba(242, 232, 213, 0.55)';
       ctx.font = '11px system-ui, sans-serif';
-      ctx.fillText('SPENDABLE ' + spendable, x + 486, y + 44);
+      ctx.fillText('SPENDABLE ' + spendable, x + 500, y + 44);
     }
     ctx.restore();
   }

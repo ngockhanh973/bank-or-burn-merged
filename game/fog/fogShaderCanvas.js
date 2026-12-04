@@ -15,22 +15,34 @@
     if (frac <= 0.02) return;
     var band = frac * Math.min(w, h);
     ctx.save();
-    ctx.globalAlpha = 0.88;
-    var grad = ctx.createLinearGradient(0, 0, band, 0);
-    grad.addColorStop(0, 'rgba(10, 26, 38, 0.97)');
-    grad.addColorStop(0.75, 'rgba(16, 42, 54, 0.92)');
-    grad.addColorStop(1, 'rgba(22, 58, 66, 0.55)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(band, 0);
-    for (var y = 0; y <= h; y += 24) {
-      var wobble = Math.sin(y * 0.02 + wave * 1.4) * 14 + Math.sin(y * 0.05 - wave * 0.7) * 6;
-      ctx.lineTo(band + wobble, y);
+    // Three layers, each a wobbled band behind the last: the wall has
+    // depth — a dark outer mass, a mid band, a lit inner edge — instead
+    // of one flat ribbon with a coral line.
+    var layers = [
+      { width: band, alpha: 0.88, c0: 'rgba(10, 26, 38, 0.97)', c1: 'rgba(16, 42, 54, 0.92)', c2: 'rgba(22, 58, 66, 0.55)', phase: 0 },
+      { width: band - 26, alpha: 0.55, c0: 'rgba(14, 34, 46, 0.9)', c1: 'rgba(20, 52, 64, 0.85)', c2: 'rgba(28, 70, 78, 0.5)', phase: 1.3 },
+      { width: band - 52, alpha: 0.38, c0: 'rgba(18, 44, 56, 0.85)', c1: 'rgba(26, 64, 76, 0.8)', c2: 'rgba(34, 84, 92, 0.45)', phase: 2.6 }
+    ];
+    for (var l = 0; l < layers.length; l++) {
+      var layer = layers[l];
+      if (layer.width <= 8) continue;
+      var grad = ctx.createLinearGradient(0, 0, layer.width, 0);
+      grad.addColorStop(0, layer.c0);
+      grad.addColorStop(0.75, layer.c1);
+      grad.addColorStop(1, layer.c2);
+      ctx.globalAlpha = layer.alpha;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(layer.width, 0);
+      for (var y = 0; y <= h; y += 24) {
+        var wobble = Math.sin(y * 0.02 + wave * 1.4 + layer.phase) * 14 + Math.sin(y * 0.05 - wave * 0.7 + layer.phase) * 6;
+        ctx.lineTo(layer.width + wobble, y);
+      }
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
     }
-    ctx.lineTo(0, h);
-    ctx.closePath();
-    ctx.fill();
     ctx.globalAlpha = 0.55 + 0.4 * coral;
     ctx.strokeStyle = '#E4572E';
     ctx.lineWidth = 3;
@@ -65,6 +77,9 @@
   }
 
   function drawFogFrontLabel(ctx, state, w, h) {
+    // Chart mode has its own panels; the play-mode fog label would sit
+    // under the crew panel. It stays a play-mode element.
+    if (state && state.mode === 'chart') return;
     var front = state.fogFront || {};
     var dist = front.distanceAU;
     if (typeof dist !== 'number') {
@@ -77,7 +92,7 @@
     ctx.font = 'bold 17px system-ui, sans-serif';
     var tw = ctx.measureText(text).width;
     var x = (w - tw) / 2;
-    var y = h - 18;
+    var y = h - 40;
     ctx.fillStyle = 'rgba(8, 20, 28, 0.78)';
     ctx.beginPath();
     ctx.roundRect(x - 12, y - 22, tw + 24, 30, 8);

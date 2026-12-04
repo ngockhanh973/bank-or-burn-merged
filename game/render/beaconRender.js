@@ -74,12 +74,30 @@
         lx = limbGeo.labelX - tw / 2;
         ly = limbGeo.labelY;
       }
-      ctx.fillStyle = 'rgba(8, 20, 28, 0.82)';
-      ctx.beginPath();
-      ctx.roundRect(lx - 10, ly - 19, tw + 20, 26, 7);
-      ctx.fill();
-      ctx.fillStyle = doomed ? '#8A8078' : '#F5B942';
-      ctx.fillText(label, lx, ly);
+      // A label is only drawn when it can be read: in chart mode the
+      // star chart already names every system, so scene beacon labels
+      // would only peek out from behind the chart panels as ghosts. In
+      // play mode a beacon far from the ship (Saltspire, 548U from
+      // Brinegate) has nothing actionable to say, and a label whose pill
+      // falls under the Discovery Log panel shows through as a half-cut
+      // ghost line. Both cases hide the label; the beacon lamp itself
+      // still draws.
+      var ship = state.ship || {};
+      var sdx = (beacon.x || 0) - (ship.x || 0);
+      var sdy = (beacon.y || 0) - (ship.y || 0);
+      var distToShip = Math.sqrt(sdx * sdx + sdy * sdy);
+      var logRect = { x: 16, y: 140, w: 300, h: 172 };
+      var pillHitsLog = state.mode === 'play' &&
+        (lx - 10) < (logRect.x + logRect.w) && (lx + tw + 10) > logRect.x &&
+        (ly - 19) < (logRect.y + logRect.h) && (ly + 7) > logRect.y;
+      if (state.mode !== 'chart' && distToShip <= 500 && !pillHitsLog) {
+        ctx.fillStyle = 'rgba(8, 20, 28, 0.82)';
+        ctx.beginPath();
+        ctx.roundRect(lx - 10, ly - 19, tw + 20, 26, 7);
+        ctx.fill();
+        ctx.fillStyle = doomed ? '#8A8078' : '#F5B942';
+        ctx.fillText(label, lx, ly);
+      }
       ctx.restore();
     }
   }

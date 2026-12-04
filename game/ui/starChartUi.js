@@ -110,7 +110,24 @@
       if (isCurrent || isHovered || tier >= 4) {
         ctx.fillStyle = '#F2E8D5';
         ctx.font = 'bold 12px system-ui, sans-serif';
-        ctx.fillText(sys.name.toUpperCase(), pos.x + 12, pos.y + 4);
+        // The label goes right of the node — unless the node sits at
+        // the panel's right edge, where it flips to the left, right
+        // aligned. A name cut to "THE PA…" reads as a bug, not a label.
+        var label = sys.name.toUpperCase();
+        var rightEdge = r.x + r.w - 8;
+        var labelW = ctx.measureText(label).width;
+        if (pos.x + 12 + labelW > rightEdge && pos.x - 12 - labelW > r.x + 8) {
+          ctx.textAlign = 'right';
+          ctx.fillText(label, pos.x - 12, pos.y + 4);
+          ctx.textAlign = 'left';
+        } else {
+          var maxW = rightEdge - (pos.x + 12);
+          while (label.length > 2 && ctx.measureText(label).width > maxW) {
+            label = label.slice(0, -2);
+          }
+          if (label.length < sys.name.length) label = label.slice(0, -1) + '…';
+          ctx.fillText(label, pos.x + 12, pos.y + 4);
+        }
       }
     }
     var rivals = (state.rivals && state.rivals.list) || [];

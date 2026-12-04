@@ -34,12 +34,10 @@
       };
     }
     if (hold >= 300) {
-      var near = BOB.BeaconRouteHint ? BOB.BeaconRouteHint.findNearestLitBeacon(state) : null;
-      var dest = near ? near.beaconName.toUpperCase() + ' (' + near.distance + 'U)' : 'THE NEAREST LIT BEACON';
       var nextFind = chain.nextFindValue || 0;
       return {
         action: 'bank-now',
-        text: 'BEST NOW: BANK AT CHAIN x' + level + ' — +' + hold + ' SAFE, NEXT FIND ONLY +' + nextFind + ' — AT ' + dest + '.',
+        text: 'BEST NOW: BANK AT CHAIN x' + level + ' — +' + hold + ' SAFE, NEXT FIND ONLY +' + nextFind + '.',
         value: hold,
         priority: 90
       };

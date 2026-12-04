@@ -120,7 +120,7 @@
     ctx.fillText('but a strand loses all ' + hold + '.', r.x + 26 + optW + 12, oy + 64);
     ctx.fillStyle = 'rgba(242, 232, 213, 0.6)';
     ctx.font = '12px system-ui, sans-serif';
-    ctx.fillText('RISK x' + level + ' — THE FOG TOOK THE LAST RUNNER AT x7', r.x + 26 + optW + 12, oy + 82);
+    ctx.fillText('RISK x' + level + ' — LAST RUNNER DIED AT x7', r.x + 26 + optW + 12, oy + 82);
     if (BOB.Input && typeof BOB.Input.registerRegion === 'function') {
       try {
         BOB.Input.registerRegion('bank-now', r.x + 14, oy, optW, optH);

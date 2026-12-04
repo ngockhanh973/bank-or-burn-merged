@@ -20,7 +20,7 @@
     var log = state.discoveryLog || {};
     var entries = log.entries || [];
     ctx.save();
-    ctx.fillStyle = 'rgba(8, 20, 28, 0.78)';
+    ctx.fillStyle = 'rgba(8, 20, 28, 0.94)';
     ctx.beginPath();
     ctx.roundRect(r.x, r.y, r.w, r.h, 10);
     ctx.fill();

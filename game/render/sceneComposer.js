@@ -59,7 +59,7 @@
     }
     call(BOB.TopBar, 'render', ctx, state);
     call(BOB.StormClockUi, 'render', ctx, state);
-    call(BOB.DiscoveryLogUi, 'render', ctx, state, { x: 16, y: 96, w: 300, h: 180 });
+    call(BOB.DiscoveryLogUi, 'render', ctx, state, { x: 16, y: 140, w: 300, h: 172 });
     call(BOB.ControlsGridUi, 'render', ctx, state);
     call(BOB.DockActionsUi, 'render', ctx, state);
     call(BOB.FirstMoveHint, 'render', ctx, state);

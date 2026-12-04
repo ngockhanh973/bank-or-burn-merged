@@ -44,7 +44,10 @@
     }
     if (!current) return;
     var cp = toScreen(current.mapX, current.mapY);
-    var cr = Math.max(180, (current.radius || 150) * 1.6);
+    // The disc is a backdrop, not the subject: radius x1.0, so the ship
+    // flies in clear dark space with the world behind it, instead of
+    // the disc swallowing the frame (x1.6 filled the right half gold).
+    var cr = Math.max(150, (current.radius || 150) * 1.0);
     BOB.WorldTextureCache.drawCached(ctx, current, cp.x, cp.y, cr);
     ctx.save();
     ctx.globalAlpha = 0.35;

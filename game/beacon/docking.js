@@ -13,7 +13,11 @@
       nearest = ship.nearBeacon || null;
     }
     if (!nearest) return false;
-    return (ship.beaconDist || Infinity) <= 138;
+    // beaconDist is 0 when the ship sits exactly on the beacon — and
+    // 0 is falsy, so (dist || Infinity) reads as Infinity and refuses
+    // the dock. An explicit number check is the only correct test.
+    var d = typeof ship.beaconDist === 'number' ? ship.beaconDist : Infinity;
+    return d <= 138;
   }
 
   function updateProximity(state) {
@@ -39,7 +43,8 @@
     updateProximity(state);
     var beacon = ship.nearBeacon || null;
     if (!beacon) return { ok: false, reason: 'no beacon in range' };
-    if ((ship.beaconDist || Infinity) > 138) return { ok: false, reason: 'beacon ' + Math.round(ship.beaconDist) + 'U away — dock range is 138U' };
+    var dist = typeof ship.beaconDist === 'number' ? ship.beaconDist : Infinity;
+    if (dist > 138) return { ok: false, reason: 'beacon ' + Math.round(dist) + 'U away — dock range is 138U' };
     if (beacon.status === 'doomed') return { ok: false, reason: beacon.name + ' is doomed — its lamp is out' };
     ship.docked = true;
     ship.dockedBeaconId = beacon.id;

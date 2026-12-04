@@ -76,7 +76,7 @@
     ctx.fillText('A strand loses all ' + hold + '.', x + 40 + cardW + 16, cy + 84);
     ctx.fillStyle = 'rgba(242, 232, 213, 0.65)';
     ctx.font = '13px system-ui, sans-serif';
-    ctx.fillText('THE FOG TOOK THE LAST RUNNER AT x7', x + 40 + cardW + 16, cy + 118);
+    ctx.fillText('LAST RUNNER DIED AT x7', x + 40 + cardW + 16, cy + 118);
     ctx.fillStyle = 'rgba(242, 232, 213, 0.6)';
     ctx.font = '13px system-ui, sans-serif';
     ctx.textAlign = 'center';
