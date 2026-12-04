@@ -1,64 +1,29 @@
-(function (BOB) {
-  'use strict';
-
-  function createBanks(rng) {
-    // 3 distinct drifting volumetric fog banks
+// fogBanks.js — the banks: three slow clouds that give the sky depth.
+// Three fog banks drift across the system, slow and deep-teal, never
+// hiding the stars completely. They are depth, not danger — the wall
+// is the danger. Each bank has a position, a radius and a phase; the
+// shader draws them, this module moves them.
+(function registerFogBanks(BOB) {
+  function createBanks() {
     return [
-      {
-        id: 'bank-north',
-        x: rng.range(180, 560),
-        y: rng.range(160, 290),
-        rx: 340,
-        ry: 135,
-        vx: 10.5,
-        vy: 1.8,
-        parallax: 0.24,
-        alpha: 0.22,
-        phase: rng.range(0, 6.28),
-        tint: 'teal'
-      },
-      {
-        id: 'bank-mid',
-        x: rng.range(540, 960),
-        y: rng.range(360, 510),
-        rx: 410,
-        ry: 155,
-        vx: -14.2,
-        vy: -2.1,
-        parallax: 0.42,
-        alpha: 0.26,
-        phase: rng.range(0, 6.28),
-        tint: 'deepTeal'
-      },
-      {
-        id: 'bank-south',
-        x: rng.range(260, 760),
-        y: rng.range(520, 660),
-        rx: 380,
-        ry: 140,
-        vx: 16.4,
-        vy: -1.4,
-        parallax: 0.58,
-        alpha: 0.24,
-        phase: rng.range(0, 6.28),
-        tint: 'seafoam'
-      }
+      { x: 300, y: 200, radius: 260, phase: 0 },
+      { x: 900, y: 480, radius: 320, phase: 2.1 },
+      { x: 640, y: 120, radius: 220, phase: 4.2 }
     ];
   }
 
-  function update(banks, dt) {
-    var W = BOB.CONST.VIEW_W;
-    var H = BOB.CONST.VIEW_H;
+  function update(state, dt) {
+    var banks = state.fogBanks || [];
+    var step = typeof dt === 'number' && dt > 0 ? dt : 0.016;
+    var time = state.time || 0;
     for (var i = 0; i < banks.length; i++) {
-      var b = banks[i];
-      b.phase += dt * 0.35;
-      b.x += b.vx * dt;
-      b.y += Math.sin(b.phase) * 6 * dt;
-      if (b.x - b.rx > W + 120) b.x = -b.rx - 100;
-      if (b.x + b.rx < -120) b.x = W + b.rx + 100;
-      if (b.y < 110) b.y = 110;
-      if (b.y > H - 60) b.y = H - 60;
+      var bank = banks[i];
+      bank.x += Math.sin(time * 0.05 + (bank.phase || 0)) * step * 6;
+      bank.y += Math.cos(time * 0.04 + (bank.phase || 0)) * step * 4;
+      if (bank.x < -320) bank.x = 1600;
+      if (bank.x > 1600) bank.x = -320;
     }
+    return banks;
   }
 
   BOB.register('FogBanks', {

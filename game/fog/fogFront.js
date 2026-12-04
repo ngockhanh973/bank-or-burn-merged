@@ -1,58 +1,41 @@
-(function (BOB) {
-  'use strict';
-
-  function createFogFront(systems, beacons) {
-    return {
-      sol: 1,
-      tierBoost: 0,
-      frontRadius: 0.96, // shrinks inward toward home beacon (Saltspire at 0.14, 0.52) each sol
-      merrowTier3Sol: 3,
-      schedule: BOB.FogTimeline.buildSchedule(systems, beacons)
-    };
+// fogFront.js — the front: how far away the fog is, in AU.
+// The fog front is a distance, not a mood: 2.5 AU out at the start of
+// the run, closing a little every sol, faster in a surge. The label on
+// the screen — "FOG FRONT 2.1 AU — CLOSING" — is this number, rounded
+// to one decimal, and it is the number the player steers by: when the
+// front reaches a system, that system's tier rises, and when it reaches
+// a beacon, the beacon is doomed.
+(function registerFogFront(BOB) {
+  function distanceAU(state) {
+    var wall = state.fogWall || {};
+    if (typeof wall.distanceAU === 'number') return wall.distanceAU;
+    var sol = (state.clock && state.clock.sol) || 1;
+    return Math.max(0.4, 2.5 - (sol - 1) * 0.35);
   }
 
-  function syncSystemTiers(state) {
-    var sol = state.clock.sol;
-    var boost = Math.max(0, sol - 1);
-    state.fogFront.sol = sol;
-    state.fogFront.tierBoost = boost;
-    state.fogFront.frontRadius = Math.max(0.14, 0.98 - (sol - 1) * 0.16);
-
-    for (var i = 0; i < state.systems.length; i++) {
-      var sys = state.systems[i];
-      // Fog advances 1 tier/sol from outer rim inward; Merrow hits Tier 3 on Sol 3
-      var tierDelta = Math.max(0, Math.floor((sol - 1) * (0.55 + sys.outerDepth * 0.65)));
-      var tier = BOB.Math2D.clamp(sys.baseFogTier + tierDelta, 1, 5);
-      if (sys.id === 'sys-08' && sol >= 3) {
-        tier = Math.max(tier, Math.min(5, sol)); // Merrow reaches Tier 3 on Sol 3!
-      }
-      sys.currentFogTier = tier;
-      sys.fogMult = BOB.FogTiers.getTier(tier).findMult;
+  function update(state, dt) {
+    var front = state.fogFront || {};
+    var sol = (state.clock && state.clock.sol) || 1;
+    var step = typeof dt === 'number' && dt > 0 ? dt : 0.016;
+    front.sol = sol;
+    var target = Math.max(0.4, 2.5 - (sol - 1) * 0.35 - (front.tierBoost || 0) * 0.2);
+    if (state.fogWall) {
+      state.fogWall.distanceAU = target;
+      state.fogWall.waveTime = (state.fogWall.waveTime || 0) + step;
     }
+    front.frontRadius = Math.max(0.2, 0.98 - (sol - 1) * 0.12);
+    return front;
   }
 
-  function advanceFrontForSol(state, newSol) {
-    syncSystemTiers(state);
-    var curSys = BOB.GameState.getSystemById(state, state.currentSystemId);
-    if (curSys.currentFogTier > state.stats.deepestFogTier) {
-      state.stats.deepestFogTier = curSys.currentFogTier;
-    }
-    BOB.FogWall.nudgeForSolAdvance(state.fogWall, curSys.currentFogTier, newSol);
-  }
-
-  function predictTierAtSol(sys, targetSol) {
-    var tierDelta = Math.max(0, Math.floor((targetSol - 1) * (0.55 + sys.outerDepth * 0.65)));
-    var tier = BOB.Math2D.clamp(sys.baseFogTier + tierDelta, 1, 5);
-    if (sys.id === 'sys-08' && targetSol >= 3) {
-      tier = Math.max(tier, Math.min(5, targetSol));
-    }
-    return tier;
+  function label(state) {
+    var d = distanceAU(state);
+    var sol = (state.clock && state.clock.sol) || 1;
+    return 'FOG FRONT ' + d.toFixed(1) + ' AU — CLOSING · SOL ' + sol + '/6';
   }
 
   BOB.register('FogFront', {
-    createFogFront: createFogFront,
-    syncSystemTiers: syncSystemTiers,
-    advanceFrontForSol: advanceFrontForSol,
-    predictTierAtSol: predictTierAtSol
+    distanceAU: distanceAU,
+    update: update,
+    label: label
   });
 })(window.BOB);

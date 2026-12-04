@@ -46,6 +46,12 @@
       if (BOB.SolStorms) {
         try { BOB.SolStorms.applyForSol(state, clock.sol); } catch (err) { /* storm apply is best-effort */ }
       }
+      if (BOB.FogTimeline) {
+        try { BOB.FogTimeline.applySol(state, clock.sol); } catch (err) { /* fog timeline is best-effort */ }
+      }
+      if (BOB.BeaconDoom) {
+        try { BOB.BeaconDoom.updateDoom(state, clock.sol); } catch (err) { /* beacon doom is best-effort */ }
+      }
       if (BOB.SolArc && state.solArc) {
         try { BOB.SolArc.recordSolMilestone(state, clock.sol); } catch (err) { /* arc is best-effort */ }
       }

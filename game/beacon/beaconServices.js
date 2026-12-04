@@ -1,45 +1,36 @@
-(function (BOB) {
-  'use strict';
-
-  function getStationSummary(state) {
-    var b = state.localBeacon;
-    var canBankNow = state.chain.totalHoldValue > 0 && b && b.status !== 'swallowed';
-    var canBuyOil = BOB.OilShop.canBuyOil(state);
-    var nextRefits = BOB.RefitShop.listAllWithStatus(state);
-    var forecast = BOB.ForecastEngine.buildForecast(state);
-    var dilemma = BOB.DecisionDilemma.buildDilemma(state);
-
+// beaconServices.js — what a beacon sells: bank, oil, refits, forecast.
+// A lit beacon is the game's shop, bank and notice board in one: bank
+// the hold (B), buy 40 oil for 25 banked (O), buy refits from the bay,
+// and read the forecast. A threatened beacon still serves — hurry. A
+// doomed beacon serves nothing. The services list is what the dock
+// screen renders, so the prices on the screen are these prices.
+(function registerBeaconServices(BOB) {
+  function services(state, beacon) {
+    var b = beacon || null;
+    if (state && state.ship && state.ship.dockedBeaconId) {
+      b = BOB.BeaconState ? BOB.BeaconState.getBeaconById(state, state.ship.dockedBeaconId) : b;
+    }
+    if (!b) return { available: false, reason: 'NOT DOCKED', items: [] };
+    if (b.status === 'doomed') return { available: false, reason: b.name.toUpperCase() + ' IS DOOMED — ITS LAMP IS OUT', items: [] };
+    var totals = (state && state.runLedger && state.runLedger.totals) || null;
+    var spendable = totals ? totals.spendable : (state ? state.banked || 0 : 0);
+    var hold = (state && state.chain && state.chain.totalHoldValue) || 0;
     return {
-      beaconName: b ? b.name : 'STAR CHART',
-      beaconStatus: b ? b.status : 'remote',
-      canBankNow: canBankNow,
-      canBuyOil: canBuyOil,
-      oilCostBanked: BOB.CONST.OIL_BUY_COST_BANKED,
-      oilGainAmount: BOB.CONST.OIL_BUY_AMOUNT,
-      refits: nextRefits,
-      forecast: forecast,
-      dilemma: dilemma
+      available: true,
+      beaconId: b.id,
+      beaconName: b.name,
+      threatened: b.status === 'threatened',
+      doomSol: b.doomSol || 0,
+      items: [
+        { id: 'bank', name: 'BANK THE HOLD', price: 0, desc: 'Bank ' + hold + ' charts — safe, forever. (B)', action: 'bank' },
+        { id: 'oil', name: 'BUY OIL +40', price: 25, desc: '40 oil for 25 banked. You can spend ' + spendable + '. (O)', action: 'buy-oil', affordable: spendable >= 25 },
+        { id: 'refit', name: 'REFIT BAY', price: 0, desc: '12 refits — engine, tank, scanner, hull. 60 / 150 / 300.', action: 'refit' },
+        { id: 'forecast', name: 'FORECAST', price: 0, desc: 'What the fog does next — free, and worth reading. (M)', action: 'forecast' }
+      ]
     };
   }
 
-  function performBankOrReturn(state) {
-    if (state.localBeacon && state.localBeacon.status !== 'swallowed' && state.chain.totalHoldValue > 0) {
-      return BOB.Banking.bankHold(state);
-    }
-    // If not in a beacon system, route to nearest lit beacon if affordable
-    var nearest = BOB.BeaconRouteHint.findNearestLitBeacon(state);
-    if (nearest && !nearest.inCurrentSystem) {
-      var jumpRes = BOB.BurnExecutor.executeJumpToSystem(state, nearest.systemId);
-      if (jumpRes.ok) {
-        return { ok: true, jumpedToBeacon: nearest.beacon.name };
-      }
-      return jumpRes;
-    }
-    return { ok: false, reason: 'FLY TO BEACON TO BANK' };
-  }
-
   BOB.register('BeaconServices', {
-    getStationSummary: getStationSummary,
-    performBankOrReturn: performBankOrReturn
+    services: services
   });
 })(window.BOB);

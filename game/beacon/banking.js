@@ -1,59 +1,44 @@
-(function (BOB) {
-  'use strict';
-
+// banking.js — banking: the hold becomes the total, once, exactly.
+// Banking is the safest action in the game, and the simplest: the
+// hold's value moves into the banked total, the chain resets, and the
+// beacon records it. The banked total only ever grows — banking adds,
+// never subtracts, never multiplies. The hold value is already
+// chain-multiplied at collection, so banking it again at the chain
+// level would count the gamble twice; this module banks it once. The
+// ledger wrapper records the bank as an event, so the debrief can show
+// exactly which dock paid what.
+(function registerBanking(BOB) {
   function bankHold(state) {
-    var amount = state.chain.totalHoldValue;
-    var count = state.chain.hold.length;
-    var prevChain = state.chain.level;
-
-    if (amount <= 0) {
-      return { ok: false, banked: 0, reason: 'NO UNBANKED CHARTS IN HOLD' };
+    var chain = state.chain || {};
+    var amount = chain.totalHoldValue || 0;
+    if (amount <= 0) return 0;
+    state.banked = (state.banked || 0) + amount;
+    var ship = state.ship || {};
+    var beacon = null;
+    if (ship.dockedBeaconId) {
+      beacon = BOB.BeaconState ? BOB.BeaconState.getBeaconById(state, ship.dockedBeaconId) : null;
     }
-
-    state.banked += amount;
-    state.stats.banksCount += 1;
-    state.onboarding.hasBankedFirst = true;
-    if (amount > state.stats.maxSingleBank) {
-      state.stats.maxSingleBank = amount;
+    if (beacon) {
+      beacon.bankedHere = (beacon.bankedHere || 0) + amount;
     }
-
-    if (state.localBeacon) {
-      state.localBeacon.bankedHere += amount;
+    if (state.stats) {
+      state.stats.banksCount = (state.stats.banksCount || 0) + 1;
+      state.stats.maxSingleBank = Math.max(state.stats.maxSingleBank || 0, amount);
     }
-
-    var beaconName = state.localBeacon ? state.localBeacon.name : 'Beacon';
-    BOB.ChainState.resetChain(state.chain);
-
-    BOB.FindPopups.spawn(
-      state.findPopups,
-      state.ship.x,
-      state.ship.y - 38,
-      'BANKED +' + BOB.Math2D.formatNumber(amount) + ' SAFE',
-      BOB.CONST.PALETTE.lanternBright,
-      1.9
-    );
-
-    BOB.DiscoveryLog.addEntry(state.discoveryLog, {
-      sol: state.clock.sol,
-      systemName: beaconName,
-      text: 'S' + state.clock.sol + ' Banked +' + amount + ' at ' + beaconName + ' (chain x' + prevChain + ')',
-      type: 'bank'
-    });
-
-    BOB.Events.emit('bank', {
-      state: state,
-      amount: amount,
-      chartsCount: count,
-      prevChain: prevChain,
-      beaconName: beaconName
-    });
-
-    // Check CHARTMASTER victory condition (1,000 charts banked!)
-    if (state.banked >= state.targetBanked && state.mode !== 'debrief') {
-      BOB.LongDark.triggerVictory(state);
+    if (BOB.ChainState) {
+      try { BOB.ChainState.resetChain(chain); } catch (err) { chain.level = 0; chain.hold = []; chain.totalHoldValue = 0; }
+    } else {
+      chain.level = 0;
+      chain.hold = [];
+      chain.totalHoldValue = 0;
     }
-
-    return { ok: true, banked: amount, prevChain: prevChain };
+    if (state.solArc) state.solArc.recordedFirstBank = true;
+    if (BOB.Events) {
+      try {
+        BOB.Events.emit('bank', { amount: amount, beaconId: ship.dockedBeaconId || null, sol: (state.clock && state.clock.sol) || 1 });
+      } catch (err) { /* event is best-effort */ }
+    }
+    return amount;
   }
 
   BOB.register('Banking', {

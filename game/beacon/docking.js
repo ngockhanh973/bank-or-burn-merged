@@ -1,71 +1,69 @@
-(function (BOB) {
-  'use strict';
-
+// docking.js — docking: the only safe ground in the shoal.
+// Docking is proximity plus a key: within 138 units of a lit beacon,
+// F docks — the ship parks, the velocity zeroes, the refit bay opens,
+// and banking and oil become possible. A doomed beacon cannot be
+// docked: its lamp is out, and the fog owns the berth. Undocking puts
+// the ship back in the fog with a small push clear of the post.
+(function registerDocking(BOB) {
   function isWithinDockRange(state) {
-    var b = state.localBeacon;
-    if (!b || b.status === 'swallowed') return false;
-    var d = BOB.Math2D.dist(state.ship.x, state.ship.y, b.x, b.y);
-    return d <= BOB.CONST.BEACON_DOCK_RADIUS;
+    var ship = state.ship || {};
+    var nearest = ship.nearBeacon || null;
+    if (!nearest) {
+      updateProximity(state);
+      nearest = ship.nearBeacon || null;
+    }
+    if (!nearest) return false;
+    return (ship.beaconDist || Infinity) <= 138;
   }
 
   function updateProximity(state) {
-    var b = state.localBeacon;
-    if (!b || b.status === 'swallowed') {
-      state.ship.nearBeacon = false;
-      state.ship.beaconDist = 9999;
-      return;
+    var ship = state.ship || {};
+    var nearest = null;
+    var nearestD = Infinity;
+    for (var i = 0; i < (state.beacons || []).length; i++) {
+      var beacon = state.beacons[i];
+      if (beacon.status === 'doomed') continue;
+      var dx = (ship.x || 0) - (beacon.x || 0);
+      var dy = (ship.y || 0) - (beacon.y || 0);
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d < nearestD) { nearestD = d; nearest = beacon; }
     }
-    var d = BOB.Math2D.dist(state.ship.x, state.ship.y, b.x, b.y);
-    state.ship.beaconDist = d;
-    state.ship.nearBeacon = d <= BOB.CONST.BEACON_DOCK_RADIUS;
+    ship.nearBeacon = nearest;
+    ship.beaconDist = nearestD;
+    return nearest;
   }
 
   function tryDock(state) {
-    var b = state.localBeacon;
-    if (!b || b.status === 'swallowed') {
-      return { ok: false, reason: 'NO LIT BEACON IN SYSTEM' };
+    var ship = state.ship || {};
+    if (ship.docked) return { ok: false, reason: 'already docked' };
+    updateProximity(state);
+    var beacon = ship.nearBeacon || null;
+    if (!beacon) return { ok: false, reason: 'no beacon in range' };
+    if ((ship.beaconDist || Infinity) > 138) return { ok: false, reason: 'beacon ' + Math.round(ship.beaconDist) + 'U away — dock range is 138U' };
+    if (beacon.status === 'doomed') return { ok: false, reason: beacon.name + ' is doomed — its lamp is out' };
+    ship.docked = true;
+    ship.dockedBeaconId = beacon.id;
+    ship.vx = 0;
+    ship.vy = 0;
+    ship.speed = 0;
+    beacon.dockedCount = (beacon.dockedCount || 0) + 1;
+    if (state.stats) state.stats.docks = (state.stats.docks || 0) + 1;
+    if (state.telemetry) {
+      state.telemetry.docks = (state.telemetry.docks || 0) + 1;
+      state.telemetry.lastBeaconName = beacon.name;
+      state.telemetry.lastBeaconSol = (state.clock && state.clock.sol) || 1;
     }
-    var d = BOB.Math2D.dist(state.ship.x, state.ship.y, b.x, b.y);
-    if (d > BOB.CONST.BEACON_DOCK_RADIUS + 18) {
-      return { ok: false, reason: 'FLY CLOSER TO ' + b.name.toUpperCase() };
-    }
-
-    state.ship.docked = true;
-    state.ship.dockedBeaconId = b.id;
-    state.ship.vx = 0;
-    state.ship.vy = 0;
-    state.ship.thrusting = false;
-    state.ship.thrustPower = 0;
-    b.dockedCount += 1;
-
-    BOB.TelemetryRecorder.recordBeaconDock(state.telemetry, {
-      sol: state.clock.sol,
-      beaconName: b.name,
-      oil: Math.round(state.oil.current),
-      holdValue: state.chain.totalHoldValue
-    });
-
-    // Auto-bank on dock or open docked station decision view?
-    // Design: "Dock at a beacon (F): bank all + buy oil + buy refit + read the forecast."
-    // If hold > 0, let's bank immediately when pressing F at beacon AND open the docked station screen
-    // (or let player also click BANK NOW from Shot 2 decision screen when viewing star chart/station).
-    var bankResult = null;
-    if (state.chain.totalHoldValue > 0) {
-      bankResult = BOB.Banking.bankHold(state);
-    }
-
-    if (state.mode !== 'debrief') {
-      BOB.GameState.setMode(state, 'docked');
-    }
-    return { ok: true, beacon: b, bankResult: bankResult };
+    return { ok: true, beaconId: beacon.id, beaconName: beacon.name };
   }
 
   function undock(state) {
-    if (!state.ship.docked && state.mode !== 'docked') return false;
-    state.ship.docked = false;
-    state.ship.dockedBeaconId = null;
-    BOB.GameState.setMode(state, 'play');
-    return true;
+    var ship = state.ship || {};
+    if (!ship.docked) return { ok: false, reason: 'not docked' };
+    ship.docked = false;
+    ship.dockedBeaconId = null;
+    ship.vx = Math.cos(ship.angle || 0) * 40;
+    ship.vy = Math.sin(ship.angle || 0) * 40;
+    return { ok: true };
   }
 
   BOB.register('Docking', {

@@ -1,36 +1,55 @@
-(function (BOB) {
-  'use strict';
-
-  function evaluateBeaconDoom(state, currentSol) {
-    var newlySwallowed = [];
-    for (var i = 0; i < state.beacons.length; i++) {
-      var b = state.beacons[i];
-      if (b.status === 'swallowed') continue;
-
-      if (currentSol >= b.doomSol && !b.isHome) {
-        b.status = 'swallowed';
-        newlySwallowed.push(b);
-        BOB.DiscoveryLog.addEntry(state.discoveryLog, {
-          sol: currentSol,
-          systemName: b.name,
-          text: 'S' + currentSol + ' ' + b.name + ' beacon swallowed by fog!',
-          type: 'doom'
-        });
-        BOB.SolArc.addNote(state, currentSol, b.name + ' lost');
-      } else if (currentSol === b.doomSol - 1 && !b.isHome) {
-        b.status = 'threatened';
+// beaconDoom.js — the doom schedule: lamps go out on time, never early.
+// Every beacon except home has a doom sol: Sablelight, Driftspire and
+// Tidedeep go dark on sol 5; Brinegate and Velvetfall on sol 6. One sol
+// before its doom a beacon is THREATENED — it flickers, and the forecast
+// says so. On its doom sol it is DOOMED — dark, undockable, and the fog
+// owns the berth. The home beacon never dies: the run ends at the Long
+// Dark, not at a dead lamp.
+(function registerBeaconDoom(BOB) {
+  function updateDoom(state, sol) {
+    var currentSol = sol || ((state.clock && state.clock.sol) || 1);
+    var changed = [];
+    var beacons = state.beacons || [];
+    for (var i = 0; i < beacons.length; i++) {
+      var beacon = beacons[i];
+      if (!beacon.doomSol) continue;
+      var next = beacon.status;
+      if (currentSol >= beacon.doomSol) next = 'doomed';
+      else if (currentSol >= beacon.doomSol - 1) next = 'threatened';
+      else next = 'lit';
+      if (next !== beacon.status) {
+        beacon.status = next;
+        beacon.lit = next !== 'doomed';
+        changed.push({ id: beacon.id, name: beacon.name, status: next, sol: currentSol });
       }
     }
+    return changed;
+  }
 
-    if (newlySwallowed.length > 0) {
-      state.storyBanner =
-        newlySwallowed[0].name.toUpperCase() +
-        ' BEACON SWALLOWED BY FOG — RE-ROUTE TO AN INNER LANTERN.';
+  function nextDoom(state) {
+    var sol = (state.clock && state.clock.sol) || 1;
+    var best = null;
+    var beacons = state.beacons || [];
+    for (var i = 0; i < beacons.length; i++) {
+      var beacon = beacons[i];
+      if (beacon.doomSol && beacon.doomSol > sol) {
+        if (!best || beacon.doomSol < best.doomSol) best = beacon;
+      }
     }
-    return newlySwallowed;
+    return best ? { id: best.id, name: best.name, doomSol: best.doomSol, inSols: best.doomSol - sol } : null;
+  }
+
+  function isDoomed(state, beaconId) {
+    var beacons = state.beacons || [];
+    for (var i = 0; i < beacons.length; i++) {
+      if (beacons[i].id === beaconId) return beacons[i].status === 'doomed';
+    }
+    return false;
   }
 
   BOB.register('BeaconDoom', {
-    evaluateBeaconDoom: evaluateBeaconDoom
+    updateDoom: updateDoom,
+    nextDoom: nextDoom,
+    isDoomed: isDoomed
   });
 })(window.BOB);

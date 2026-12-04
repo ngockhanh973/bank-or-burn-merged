@@ -1,50 +1,79 @@
-(function (BOB) {
-  'use strict';
+// oilTank.js — the tank: 100 oil, 1 a second, no surprises.
+// The tank holds oil, burns it at 1 per second of thrust, and tells the
+// truth about itself: current, max, low (22), critical (10), empty.
+// Refits raise the max (+25/+50/+100 by tank tier). The Engineer crew
+// trait cuts the burn 15% while the chain is x5 or higher. consumeOil
+// returns what was actually burned; addOil caps at the max. The tank
+// never goes negative and never overflows — the numbers on the top bar
+// are these numbers.
+(function registerOilTank(BOB) {
+  function tankMaxFor(state) {
+    var tier = 0;
+    if (state && state.refits && state.refits.tiers) tier = state.refits.tiers.tank || 0;
+    return 100 + (tier === 1 ? 25 : tier === 2 ? 50 : tier >= 3 ? 100 : 0);
+  }
 
-  function createTank(refits) {
-    var bonus = refits && BOB.RefitEffects ? BOB.RefitEffects.getOilTankBonus(refits) : 0;
-    var max = BOB.CONST.OIL_BASE_MAX + bonus;
+  function createTank(state) {
+    var max = tankMaxFor(state || {});
     return {
       current: max,
       max: max,
-      burnRate: BOB.CONST.OIL_BURN_PER_SEC,
-      lowWarn: false,
-      critical: false,
+      burnRate: 1,
+      lowWarn: 22,
+      critical: 10,
       empty: false
     };
   }
 
-  function syncCapacity(tank, refits, grantDelta) {
-    var bonus = BOB.RefitEffects ? BOB.RefitEffects.getOilTankBonus(refits) : 0;
-    var newMax = BOB.CONST.OIL_BASE_MAX + bonus;
-    var delta = Math.max(0, newMax - tank.max);
-    tank.max = newMax;
-    if (grantDelta && delta > 0) {
-      tank.current = Math.min(tank.max, tank.current + delta);
+  function burnMultiplier(state) {
+    var mult = 1;
+    if (!state) return mult;
+    var chain = state.chain || {};
+    if ((chain.level || 0) >= 5 && state.crew) {
+      var members = state.crew.members || [];
+      for (var i = 0; i < members.length; i++) {
+        if (members[i].id === 'engineer') mult = 0.85;
+      }
     }
-    syncFlags(tank);
+    return mult;
   }
 
-  function syncFlags(tank) {
-    tank.current = BOB.Math2D.clamp(tank.current, 0, tank.max);
-    tank.empty = tank.current <= 0.05;
-    tank.critical = tank.current <= BOB.CONST.OIL_CRIT_WARN;
-    tank.lowWarn = tank.current <= BOB.CONST.OIL_LOW_WARN;
+  function syncCapacity(state, baseMax, tankTier) {
+    if (!state || !state.oil) return;
+    var tier = typeof tankTier === 'number' ? tankTier : ((state.refits && state.refits.tiers && state.refits.tiers.tank) || 0);
+    var base = typeof baseMax === 'number' ? baseMax : 100;
+    state.oil.max = base + (tier === 1 ? 25 : tier === 2 ? 50 : tier >= 3 ? 100 : 0);
+    if (state.oil.current > state.oil.max) state.oil.current = state.oil.max;
+    syncFlags(state.oil);
   }
 
-  function consumeOil(tank, amount, stats) {
-    var spent = Math.min(tank.current, Math.max(0, amount));
-    tank.current -= spent;
-    if (stats) stats.oilSpent += spent;
-    syncFlags(tank);
-    return spent;
+  function syncFlags(oil) {
+    if (!oil) return oil;
+    oil.lowWarn = 22;
+    oil.critical = 10;
+    oil.empty = (oil.current || 0) <= 0;
+    return oil;
   }
 
-  function addOil(tank, amount) {
-    var before = tank.current;
-    tank.current = Math.min(tank.max, tank.current + amount);
-    syncFlags(tank);
-    return tank.current - before;
+  function consumeOil(state, amount, dt) {
+    var oil = (state && state.oil) || null;
+    if (!oil) return 0;
+    var perSec = typeof amount === 'number' ? amount : 1;
+    var step = typeof dt === 'number' && dt > 0 ? dt : 1;
+    var burn = perSec * burnMultiplier(state) * step;
+    var actual = Math.min(oil.current || 0, burn);
+    oil.current = Math.max(0, (oil.current || 0) - burn);
+    syncFlags(oil);
+    return actual;
+  }
+
+  function addOil(state, amount) {
+    var oil = (state && state.oil) || null;
+    if (!oil) return 0;
+    var add = Math.min((oil.max || 100) - (oil.current || 0), amount || 0);
+    oil.current = (oil.current || 0) + Math.max(0, add);
+    syncFlags(oil);
+    return Math.max(0, add);
   }
 
   BOB.register('OilTank', {
@@ -52,6 +81,8 @@
     syncCapacity: syncCapacity,
     syncFlags: syncFlags,
     consumeOil: consumeOil,
-    addOil: addOil
+    addOil: addOil,
+    tankMaxFor: tankMaxFor,
+    burnMultiplier: burnMultiplier
   });
 })(window.BOB);

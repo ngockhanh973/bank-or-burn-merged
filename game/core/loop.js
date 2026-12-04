@@ -18,28 +18,6 @@
     return currentState;
   }
 
-  function timeScale(state) {
-    return 1;
-  }
-
-  function thrustMultiplier(state) {
-    var Input = BOB.Input;
-    if (Input && Input.isDown('t')) return 2;
-    return 1;
-  }
-
-  function oilBurnRate(state) {
-    var rate = 1;
-    var chain = state.chain || {};
-    if ((chain.level || 0) >= 5 && state.crew) {
-      var members = state.crew.members || [];
-      for (var i = 0; i < members.length; i++) {
-        if (members[i].id === 'engineer') rate = 0.85;
-      }
-    }
-    return rate * thrustMultiplier(state);
-  }
-
   function handleKeys(state, dt) {
     var Input = BOB.Input;
     if (!Input) return;
@@ -131,65 +109,10 @@
   }
 
   function stepShip(state, dt) {
-    var Input = BOB.Input;
-    var ship = state.ship || {};
-    var C = BOB.Constants || {};
-    if (ship.docked) {
-      ship.vx = 0;
-      ship.vy = 0;
-      ship.speed = 0;
-      ship.thrusting = false;
-      return;
+    if (BOB.ThrustPhysics && typeof BOB.ThrustPhysics.applyThrust === 'function') {
+      try { BOB.ThrustPhysics.applyThrust(state, dt); } catch (err) { /* thrust is best-effort */ }
     }
-    var turn = 0;
-    if (Input) {
-      if (Input.isDown('a') || Input.isDown('arrowleft')) turn -= 1;
-      if (Input.isDown('d') || Input.isDown('arrowright')) turn += 1;
-    }
-    ship.angle = (ship.angle || 0) + turn * (C.SHIP_TURN_RATE || 3.1) * dt;
-    var thrusting = false;
-    if (Input) thrusting = Input.isDown('w') || Input.isDown('arrowup');
-    var braking = false;
-    if (Input) braking = Input.isDown('s') || Input.isDown('arrowdown');
-    ship.thrusting = thrusting;
-    ship.braking = braking;
     var oil = state.oil || {};
-    if (thrusting && (oil.current || 0) > 0) {
-      var mult = thrustMultiplier(state);
-      var accel = (C.SHIP_THRUST_ACCEL || 270) * mult;
-      ship.vx += Math.cos(ship.angle) * accel * dt;
-      ship.vy += Math.sin(ship.angle) * accel * dt;
-      ship.thrustPower = Math.min(1, (ship.thrustPower || 0) + dt * 4);
-      var burn = (C.OIL_BURN_PER_SEC || 1) * oilBurnRate(state) * dt;
-      oil.current = Math.max(0, (oil.current || 0) - burn);
-      if (BOB.OilTelemetry) {
-        try { BOB.OilTelemetry.noteBurn(state, burn); } catch (err) { /* telemetry is best-effort */ }
-      }
-      if (state.stats) state.stats.oilSpent = (state.stats.oilSpent || 0) + burn;
-    } else {
-      ship.thrustPower = Math.max(0, (ship.thrustPower || 0) - dt * 3);
-    }
-    var drag = braking ? (C.SHIP_BRAKE_DRAG || 0.92) : (C.SHIP_DRAG || 0.986);
-    ship.vx *= Math.pow(drag, dt * 60);
-    ship.vy *= Math.pow(drag, dt * 60);
-    var speed = Math.sqrt(ship.vx * ship.vx + ship.vy * ship.vy);
-    var maxSpeed = (C.SHIP_MAX_SPEED || 295) * (thrusting ? thrustMultiplier(state) : 1);
-    if (speed > maxSpeed) {
-      ship.vx *= maxSpeed / speed;
-      ship.vy *= maxSpeed / speed;
-      speed = maxSpeed;
-    }
-    ship.speed = speed;
-    ship.x = (ship.x || 0) + ship.vx * dt;
-    ship.y = (ship.y || 0) + ship.vy * dt;
-    var radius = C.WORLD_RADIUS || 1180;
-    var d = Math.sqrt(ship.x * ship.x + ship.y * ship.y);
-    if (d > radius) {
-      ship.x *= radius / d;
-      ship.y *= radius / d;
-      ship.vx *= -0.3;
-      ship.vy *= -0.3;
-    }
     oil.empty = (oil.current || 0) <= 0;
     if (oil.empty) {
       var tel = state.oilTelemetry || {};
@@ -362,6 +285,9 @@
     handleKeys(state, stepDt);
     if (!state.paused && state.mode !== 'debrief') {
       stepShip(state, stepDt);
+      if (BOB.FogDrift) {
+        try { BOB.FogDrift.applyDrift(state, stepDt); } catch (err) { /* fog drift is best-effort */ }
+      }
       updateProximity(state);
       if (BOB.SolClock) {
         try { BOB.SolClock.advanceClock(state, stepDt); } catch (err) { /* clock is best-effort */ }

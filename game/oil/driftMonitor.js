@@ -1,110 +1,43 @@
-(function (BOB) {
-  'use strict';
-
-  function triggerStrand(state, causeCode) {
-    if (state.mode === 'stranded' || state.mode === 'debrief') return;
-
-    var sys = BOB.GameState.getSystemById(state, state.currentSystemId);
-    var lostLevel = state.chain.level;
-    var lostValue = state.chain.totalHoldValue;
-    var lostChartsCount = state.chain.hold.length;
-
-    // Build honest causal diagnostic BEFORE resetting hold
-    var report = BOB.WhyStranded.buildReport(state, causeCode || 'OIL_DRY');
-    state.lastStrandReport = report;
-
-    state.stats.strandsCount += 1;
-    state.stats.chartsLostToStrand += lostValue;
-    if (!state.stats.worstStrand || lostValue >= state.stats.worstStrand.lostValue) {
-      state.stats.worstStrand = {
-        sol: state.clock.sol,
-        lostValue: lostValue,
-        chainLevel: lostLevel,
-        fogTier: sys.currentFogTier,
-        systemName: sys.name,
-        report: report
-      };
+// driftMonitor.js — drifting: what happens when the oil runs out.
+// With no oil the ship does not stop — it drifts, on whatever velocity
+// it had, slowing by drag alone. The monitor watches the drift: how
+// fast, in what direction, how long until the nearest lit beacon at
+// this speed, and whether the emergency trickle (2 oil/s after 5 dry
+// seconds) has started. A drifting ship is not a dead ship — it is a
+// ship with a countdown, and the monitor prints the countdown.
+(function registerDriftMonitor(BOB) {
+  function monitor(state, dt) {
+    var ship = state.ship || {};
+    var oil = state.oil || {};
+    var speed = Math.sqrt((ship.vx || 0) * (ship.vx || 0) + (ship.vy || 0) * (ship.vy || 0));
+    var dry = (oil.current || 0) <= 0;
+    var tel = state.oilTelemetry || {};
+    var nearest = null;
+    var nearestD = Infinity;
+    for (var i = 0; i < (state.beacons || []).length; i++) {
+      var beacon = state.beacons[i];
+      if (beacon.status === 'doomed') continue;
+      var dx = (ship.x || 0) - (beacon.x || 0);
+      var dy = (ship.y || 0) - (beacon.y || 0);
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d < nearestD) { nearestD = d; nearest = beacon; }
     }
-
-    BOB.SolArc.addNote(state, state.clock.sol, 'stranded -' + lostValue);
-    BOB.ChainBreak.triggerBreak(state.chainBreak, state.chainTrail, lostLevel, lostValue);
-    BOB.ChainState.resetChain(state.chain);
-
-    // Pull fog wall sharply across half the frame for visual drama & truthful threat
-    state.fogWall.wallScreenFraction = Math.max(state.fogWall.wallScreenFraction, 0.50);
-    state.fogWall.distanceAU = 0.0;
-    state.ship.vx *= 0.25;
-    state.ship.vy *= 0.25;
-    state.ship.thrusting = false;
-    state.ship.thrustPower = 0;
-
-    BOB.Camera.triggerShake(state.camera, 14, 0.65);
-    BOB.GameState.setMode(state, 'stranded');
-
-    BOB.DiscoveryLog.addEntry(state.discoveryLog, {
-      sol: state.clock.sol,
-      systemName: sys.name,
-      text: 'S' + state.clock.sol + ' STRANDED at x' + lostLevel + ' (-' + lostValue + ' charts lost)',
-      type: 'strand'
-    });
-
-    BOB.Events.emit('strand', {
-      state: state,
-      lostLevel: lostLevel,
-      lostValue: lostValue,
-      lostChartsCount: lostChartsCount,
-      report: report
-    });
-  }
-
-  function update(state, dt) {
-    if (state.mode !== 'play' || state.ship.docked) {
-      state.oilTelemetry.dryTimer = 0;
-      return;
-    }
-
-    var engulfed = BOB.FogWall.isShipEngulfed(state.fogWall, state.ship, state.camera);
-    if (engulfed) {
-      triggerStrand(state, 'FOG_WALL');
-      return;
-    }
-
-    if (state.oil.empty) {
-      // Allow drifting into a beacon if already moving right toward it
-      if (state.localBeacon && state.localBeacon.status !== 'swallowed') {
-        var dBeacon = BOB.Math2D.dist(state.ship.x, state.ship.y, state.localBeacon.x, state.localBeacon.y);
-        if (dBeacon <= BOB.CONST.BEACON_DOCK_RADIUS + 20) {
-          return;
-        }
-      }
-      state.oilTelemetry.dryTimer += dt;
-      if (state.oilTelemetry.dryTimer >= BOB.CONST.STRAND_GRACE_SEC || state.ship.speed < 24) {
-        triggerStrand(state, 'OIL_DRY');
-      }
-    } else {
-      state.oilTelemetry.dryTimer = 0;
-    }
-  }
-
-  function recoverFromStrand(state) {
-    var nearest = BOB.BeaconRouteHint.findNearestLitBeacon(state);
-    var targetSysId = nearest ? nearest.systemId : state.systems[0].id;
-    BOB.ChainBreak.clear(state.chainBreak);
-    state.oilTelemetry.dryTimer = 0;
-
-    // Emergency lantern tow costs 0.45 sol and gives emergency reserve oil (55)
-    BOB.SolClock.advanceSolFraction(state.clock, 0.45, state);
-    if (state.mode === 'debrief') return;
-
-    state.oil.current = Math.min(state.oil.max, 55);
-    BOB.OilTank.syncFlags(state.oil);
-    BOB.GameState.enterSystem(state, targetSysId, false);
-    BOB.GameState.setMode(state, 'play');
+    var secondsToBeacon = speed > 1 ? Math.round(nearestD / speed) : null;
+    return {
+      drifting: dry && !ship.docked,
+      speed: Math.round(speed),
+      dryTimerSec: Math.round((tel.dryTimer || 0) * 10) / 10,
+      trickleOn: (tel.dryTimer || 0) > 5,
+      nearestBeacon: nearest ? nearest.name : null,
+      nearestBeaconDist: Math.round(nearestD),
+      secondsToBeacon: secondsToBeacon,
+      line: dry
+        ? 'DRIFTING — ' + Math.round(speed) + 'U/S · ' + (nearest ? nearest.name.toUpperCase() + ' ' + Math.round(nearestD) + 'U AWAY' : 'NO LIT BEACON') + ((tel.dryTimer || 0) > 5 ? ' · EMERGENCY TRICKLE +2/S' : ' · TRICKLE IN ' + Math.max(0, Math.round(5 - (tel.dryTimer || 0))) + 'S')
+        : 'UNDER POWER — ' + Math.round(speed) + 'U/S'
+    };
   }
 
   BOB.register('DriftMonitor', {
-    triggerStrand: triggerStrand,
-    update: update,
-    recoverFromStrand: recoverFromStrand
+    monitor: monitor
   });
 })(window.BOB);
