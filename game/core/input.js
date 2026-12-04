@@ -1,144 +1,98 @@
-(function (BOB) {
-  'use strict';
-
-  var keysDown = Object.create(null);
-  var keysPressed = Object.create(null);
-  var pointer = {
-    x: 640,
-    y: 360,
-    clicked: false,
-    down: false,
-    worldX: 0,
-    worldY: 0
-  };
-  var hotRegions = [];
-  var canvasRef = null;
+// input.js — keys, pointer, and the click regions the UI draws.
+// The keyboard is the game's first language: W thrust, A/D turn, S
+// brake, SPACE scan, F dock, B bank, M chart, 1-3 jump, T time-skip, P
+// pause, R restart, ESC close. The pointer is the second: the UI draws
+// buttons as regions (id + rect), and a click is a hit test against the
+// regions the last frame drew. isDown is held; wasPressed fires once per
+// press; consumeClick returns the click and clears it; endFrame clears
+// the per-frame edges.
+(function registerInput(BOB) {
+  var keysDown = {};
+  var keysPressed = {};
+  var pointer = { x: 0, y: 0, down: false, clicked: false, clickX: 0, clickY: 0 };
+  var regions = [];
   var bound = false;
 
-  function normalizeCode(e) {
-    if (e.code) return e.code;
-    var k = (e.key || '').toLowerCase();
-    if (k === ' ') return 'Space';
-    if (k.length === 1 && k >= 'a' && k <= 'z') return 'Key' + k.toUpperCase();
-    if (k.length === 1 && k >= '0' && k <= '9') return 'Digit' + k;
-    return e.key || '';
+  function keyName(e) {
+    var k = e.key || '';
+    if (k.length === 1) return k.toLowerCase();
+    return k;
   }
 
   function onKeyDown(e) {
-    var code = normalizeCode(e);
-    if (
-      code === 'Space' ||
-      code === 'ArrowUp' ||
-      code === 'ArrowDown' ||
-      code === 'ArrowLeft' ||
-      code === 'ArrowRight' ||
-      code === 'Tab'
-    ) {
+    var k = keyName(e);
+    if (!keysDown[k]) keysPressed[k] = true;
+    keysDown[k] = true;
+    if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) {
       if (e.preventDefault) e.preventDefault();
     }
-    if (!keysDown[code]) {
-      keysPressed[code] = true;
-    }
-    keysDown[code] = true;
-    if (BOB.AudioEngine) BOB.AudioEngine.unlock();
   }
 
   function onKeyUp(e) {
-    var code = normalizeCode(e);
-    keysDown[code] = false;
-  }
-
-  function mapClientToLogical(clientX, clientY) {
-    if (!canvasRef) return { x: 640, y: 360 };
-    var rect = canvasRef.getBoundingClientRect();
-    var sx = BOB.CONST.VIEW_W / (rect.width || BOB.CONST.VIEW_W);
-    var sy = BOB.CONST.VIEW_H / (rect.height || BOB.CONST.VIEW_H);
-    return {
-      x: (clientX - rect.left) * sx,
-      y: (clientY - rect.top) * sy
-    };
+    keysDown[keyName(e)] = false;
   }
 
   function onPointerMove(e) {
-    var p = mapClientToLogical(e.clientX, e.clientY);
-    pointer.x = p.x;
-    pointer.y = p.y;
+    var rect = e.target && e.target.getBoundingClientRect ? e.target.getBoundingClientRect() : { left: 0, top: 0, width: 1280, height: 720 };
+    pointer.x = (e.clientX - rect.left) * (1280 / (rect.width || 1280));
+    pointer.y = (e.clientY - rect.top) * (720 / (rect.height || 720));
   }
 
   function onPointerDown(e) {
-    var p = mapClientToLogical(e.clientX, e.clientY);
-    pointer.x = p.x;
-    pointer.y = p.y;
+    onPointerMove(e);
     pointer.down = true;
     pointer.clicked = true;
-    if (BOB.AudioEngine) BOB.AudioEngine.unlock();
+    pointer.clickX = pointer.x;
+    pointer.clickY = pointer.y;
   }
 
   function onPointerUp() {
     pointer.down = false;
   }
 
-  function onBlur() {
-    keysDown = Object.create(null);
-    keysPressed = Object.create(null);
-    pointer.down = false;
-  }
-
   function bind(canvas) {
-    canvasRef = canvas;
     if (bound) return;
     bound = true;
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', onBlur);
-    canvas.addEventListener('mousemove', onPointerMove);
-    canvas.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('mouseup', onPointerUp);
+    var target = canvas || document;
+    target.addEventListener('pointermove', onPointerMove);
+    target.addEventListener('pointerdown', onPointerDown);
+    target.addEventListener('pointerup', onPointerUp);
   }
 
-  function isDown(code) {
-    return !!keysDown[code];
+  function isDown(key) {
+    return !!keysDown[String(key).toLowerCase()];
   }
 
-  function wasPressed(code) {
-    return !!keysPressed[code];
+  function wasPressed(key) {
+    return !!keysPressed[String(key).toLowerCase()];
   }
 
   function clearRegions() {
-    hotRegions.length = 0;
+    regions = [];
   }
 
-  function registerRegion(id, rect, onClick, meta) {
-    hotRegions.push({
-      id: id,
-      rect: rect,
-      onClick: onClick,
-      meta: meta || null
-    });
+  function registerRegion(id, rect) {
+    regions.push({ id: id, rect: rect });
   }
 
-  function hitTestRegions(px, py) {
-    for (var i = hotRegions.length - 1; i >= 0; i--) {
-      if (BOB.Math2D.pointInRect(px, py, hotRegions[i].rect)) {
-        return hotRegions[i];
-      }
+  function hitTestRegions(x, y) {
+    for (var i = regions.length - 1; i >= 0; i--) {
+      var r = regions[i].rect;
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return regions[i].id;
     }
     return null;
   }
 
   function consumeClick() {
-    if (!pointer.clicked) return false;
-    var hit = hitTestRegions(pointer.x, pointer.y);
-    if (hit && hit.onClick) {
-      pointer.clicked = false;
-      hit.onClick(hit.meta);
-      return true;
-    }
-    return false;
+    if (!pointer.clicked) return null;
+    pointer.clicked = false;
+    return { x: pointer.clickX, y: pointer.clickY, regionId: hitTestRegions(pointer.clickX, pointer.clickY) };
   }
 
   function endFrame() {
-    keysPressed = Object.create(null);
+    keysPressed = {};
     pointer.clicked = false;
   }
 
@@ -146,11 +100,11 @@
     bind: bind,
     isDown: isDown,
     wasPressed: wasPressed,
-    pointer: pointer,
     clearRegions: clearRegions,
     registerRegion: registerRegion,
     hitTestRegions: hitTestRegions,
     consumeClick: consumeClick,
-    endFrame: endFrame
+    endFrame: endFrame,
+    pointer: pointer
   });
 })(window.BOB);

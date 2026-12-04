@@ -1,69 +1,74 @@
-(function (BOB) {
-  'use strict';
-
+// camera.js — the camera: it follows the ship, and it flinches.
+// The camera sits on the ship with a soft spring (no snap, no lag you
+// can feel), a fixed 1280x720 view with a slight downward pan so the
+// ship is not dead centre, and a shake that fires on strands and big
+// finds. worldToScreen / screenToWorld are the two conversions every
+// render module shares — one place, one math, no drift between layers.
+(function registerCamera(BOB) {
   function createCamera() {
     return {
       x: 0,
       y: 0,
       targetX: 0,
       targetY: 0,
-      zoom: 1.0,
-      targetZoom: 1.0,
+      zoom: 1,
+      targetZoom: 1,
       shakeMag: 0,
       shakeTime: 0,
       shakeX: 0,
       shakeY: 0,
-      panOffsetY: 36 // keeps ship in lower-mid golden ratio below top HUD & gas giant limb
+      panOffsetY: 36
     };
   }
 
-  function triggerShake(cam, magnitude, duration) {
-    cam.shakeMag = Math.max(cam.shakeMag, magnitude || 8);
-    cam.shakeTime = Math.max(cam.shakeTime, duration || 0.32);
+  function triggerShake(camera, magnitude, duration) {
+    if (!camera) return;
+    camera.shakeMag = Math.max(camera.shakeMag || 0, magnitude || 6);
+    camera.shakeTime = Math.max(camera.shakeTime || 0, duration || 0.35);
   }
 
-  function updateCamera(cam, ship, dt) {
-    var lookAheadX = ship.vx * 0.24;
-    var lookAheadY = ship.vy * 0.20;
-    cam.targetX = ship.x + lookAheadX;
-    cam.targetY = ship.y + lookAheadY - cam.panOffsetY;
-
-    var smooth = 1 - Math.exp(-5.4 * dt);
-    cam.x = BOB.Math2D.lerp(cam.x, cam.targetX, smooth);
-    cam.y = BOB.Math2D.lerp(cam.y, cam.targetY, smooth);
-    cam.zoom = BOB.Math2D.lerp(cam.zoom, cam.targetZoom, 1 - Math.exp(-4.0 * dt));
-
-    if (cam.shakeTime > 0) {
-      cam.shakeTime = Math.max(0, cam.shakeTime - dt);
-      var decay = cam.shakeTime > 0 ? cam.shakeMag * (cam.shakeTime / 0.4) : 0;
-      cam.shakeX = (Math.random() * 2 - 1) * decay;
-      cam.shakeY = (Math.random() * 2 - 1) * decay;
-      if (cam.shakeTime <= 0) {
-        cam.shakeMag = 0;
-        cam.shakeX = 0;
-        cam.shakeY = 0;
+  function updateCamera(camera, state, dt) {
+    if (!camera || !state) return camera;
+    var ship = state.ship || {};
+    var step = typeof dt === 'number' && dt > 0 ? dt : 0.016;
+    var tx = (ship.x || 0) - 640;
+    var ty = (ship.y || 0) - 360 + (camera.panOffsetY || 36);
+    camera.targetX = tx;
+    camera.targetY = ty;
+    var k = Math.min(1, step * 4.5);
+    camera.x += (camera.targetX - camera.x) * k;
+    camera.y += (camera.targetY - camera.y) * k;
+    camera.zoom += ((camera.targetZoom || 1) - camera.zoom) * Math.min(1, step * 3);
+    if (camera.shakeTime > 0) {
+      camera.shakeTime -= step;
+      var mag = camera.shakeMag || 0;
+      camera.shakeX = (Math.random() * 2 - 1) * mag;
+      camera.shakeY = (Math.random() * 2 - 1) * mag;
+      camera.shakeMag *= 0.88;
+      if (camera.shakeTime <= 0) {
+        camera.shakeX = 0;
+        camera.shakeY = 0;
+        camera.shakeMag = 0;
       }
-    } else {
-      cam.shakeX = 0;
-      cam.shakeY = 0;
     }
+    return camera;
   }
 
-  function worldToScreen(cam, wx, wy) {
-    var cx = BOB.CONST.VIEW_W * 0.5;
-    var cy = BOB.CONST.VIEW_H * 0.5;
+  function worldToScreen(state, world) {
+    var camera = (state && state.camera) || {};
+    var zoom = camera.zoom || 1;
     return {
-      x: cx + (wx - cam.x) * cam.zoom + cam.shakeX,
-      y: cy + (wy - cam.y) * cam.zoom + cam.shakeY
+      x: (world.x - (camera.x || 0) + (camera.shakeX || 0)) * zoom + 640,
+      y: (world.y - (camera.y || 0) + (camera.shakeY || 0)) * zoom + 360
     };
   }
 
-  function screenToWorld(cam, sx, sy) {
-    var cx = BOB.CONST.VIEW_W * 0.5;
-    var cy = BOB.CONST.VIEW_H * 0.5;
+  function screenToWorld(state, screen) {
+    var camera = (state && state.camera) || {};
+    var zoom = camera.zoom || 1;
     return {
-      x: cam.x + (sx - cx) / cam.zoom,
-      y: cam.y + (sy - cy) / cam.zoom
+      x: (screen.x - 640) / zoom + (camera.x || 0) - (camera.shakeX || 0),
+      y: (screen.y - 360) / zoom + (camera.y || 0) - (camera.shakeY || 0)
     };
   }
 

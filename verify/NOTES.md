@@ -46,7 +46,54 @@
   GATE; SKERROW dark card + gold text) — beacon + scene labels as dark
   translucent pills, gold/cream text.
 
-## Upstream base
+## VERDICT LESSONS — 168 LEG SKERROW + FOOTFALL (03:00 05/12, parent)
+- Judge weights (GLM 5.3, 168 legs): one-job-per-file 96%, depth 93%,
+  forecast/failure visible beforehand 87%, compounding 81%, ledger/
+  diagnostic 61%, rival 74% (FOOTFALL legs), named traits 70% (SKERROW),
+  TO DAWN time-skip 52%. Frosthold lost partly to a minified bundle.
+- ECONOMY ROOT CAUSE (verified by parent in code): 3,345 came from the CDP
+  bot playing superhuman, NOT real play. banking.js only ADDS
+  (state.banked += amount), never subtracts — timeline 630->555 CANNOT come
+  from real play. solArc.js: bankedEnd only set on bank/sol-transition; a
+  sol with no bank kept 0. FIX: solArc/debrief carry-forward (no-bank sol
+  keeps the old number, never 0), monotonic cumulative timeline. My ledger
+  debrief already does this by construction; solArc.js replacement MUST do
+  the same (read ledger totals). Balance sim: net/loop ~240, win ~4.2
+  loops, strand ~-300 — if sim differs, fix economy numbers, not the shot.
+  Shot 4 from a real run or a hand-audited staged state.
+- P0 one-job-per-file: new systems as NEW files named by the job
+  (rival/rivalRunner.js, crew/crewTraits.js). No merging, no bundle, no
+  generic "utils". Every new file loaded by index.html + counted by
+  numberSync.js. Keep counts: 24 systems / 96 sites / 60 feats — NO
+  inflation to race CINDER ATLAS (KILNVALE 180 buildings lost to SKERROW
+  117 — raw numbers do not win).
+- P1 RIVAL (biggest gap — 0 mentions in base + design): rival on star
+  chart, banks at beacons, takes sites first; forecast line "RIVAL BANKED
+  120 AT BRINEGATE — 2 SOLS AHEAD OF YOU"; shot 2 route planner + shot 4
+  "YOU 1,000 vs RIVAL 860". Files: rival/rivalRunner.js, rival/rivalBank.js,
+  rival/rivalForecast.js.
+- P1 CREW 3 with traits + TIME-SKIP: Navigator ("Fears the Dark": scan
+  slower T4-5, finds +25% T1-2), Engineer ("Light Sleeper": thrust saves
+  15% oil at chain >=x5), Scanner ("Night Owl": scan radius +50% last sol).
+  Crew panel in shot 2; traits cited in WHY YOU STRANDED. Files:
+  crew/crewRoster.js, crew/crewTraits.js. Time-skip: T = 2x thrust (or
+  SKIP TO BEACON), printed on shot 1 key grid. Cut if short on time (P1).
+- P0 WHY YOU STRANDED already good — DO NOT BREAK: 5 lines (WHAT + AT
+  LOAD + FORECAST WARNED N SOLS AHEAD + LAST SAFE CHANCE + FIX). Add the
+  LAST SAFE CHANCE line (from ledger: last bank before the strand). Shot 3
+  shows all 5 readable at full size; shot 4 postmortem repeats the same
+  event (same numbers, same beacon). liveAdvice format: "BEST NOW: BANK AT
+  CHAIN x6 — +412 SAFE, NEXT FIND ONLY +170".
+- P1 dilemma priced on BOTH sides, shot 1 AND shot 2: PUSH ON must print
+  "NEXT FIND +170 · STRAND -412", not just its name; route A/B/C cost
+  badges (burn + oil + sol + fog tier + next find).
+- P1 dark/cream pill labels on scene (fix #3): beacon + fog tier in dark
+  pill, clear of planet disc; "FOG FRONT 2.1 AU — CLOSING" also dark pill.
+- TRAPS: thin/shallow, generic/clone, overlapping labels, bundle/monolith,
+  emoji icons (remove the ★ in refitShopUi), event-driven without real-time
+  sim (fog/chain/burn/oil run on the real clock — already true).
+- Shot 1 tension test: a stranger in 3s must say "higher chain = easier to
+  lose everything, fog is coming". If not, fix art, don't add explainer text.
 - Antigravity base @ 744bfb82 (checked 02:46 05/12 — still latest; its own
   fix task started 02:44, no new commit yet). If a newer commit lands,
   re-base with the same pattern-safe method (git fetch + read-tree, no

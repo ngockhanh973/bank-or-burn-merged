@@ -1,28 +1,16 @@
-(function (BOB) {
-  'use strict';
-
-  var TWO_PI = Math.PI * 2;
-
-  function clamp(v, min, max) {
-    return v < min ? min : v > max ? max : v;
-  }
-
-  function lerp(a, b, t) {
-    return a + (b - a) * t;
-  }
-
-  function smoothstep(edge0, edge1, x) {
-    var t = clamp((x - edge0) / (edge1 - edge0 || 1), 0, 1);
-    return t * t * (3 - 2 * t);
-  }
-
+// math2d.js — small vector math, no dependencies.
+// Distance, angle, clamping, lerp, and a point-in-rect test — the five
+// operations the ship, the camera, the scan and the click handling all
+// share. Nothing here allocates per call in the hot path except where a
+// fresh point is honestly needed.
+(function registerMath2d(BOB) {
   function dist(x1, y1, x2, y2) {
     var dx = x2 - x1;
     var dy = y2 - y1;
     return Math.sqrt(dx * dx + dy * dy);
   }
 
-  function distSq(x1, y1, x2, y2) {
+  function dist2(x1, y1, x2, y2) {
     var dx = x2 - x1;
     var dy = y2 - y1;
     return dx * dx + dy * dy;
@@ -32,55 +20,37 @@
     return Math.atan2(y2 - y1, x2 - x1);
   }
 
-  function wrapAngle(a) {
-    while (a > Math.PI) a -= TWO_PI;
-    while (a < -Math.PI) a += TWO_PI;
-    return a;
+  function clamp(v, min, max) {
+    return v < min ? min : v > max ? max : v;
   }
 
-  function lerpAngle(a, b, t) {
-    return a + wrapAngle(b - a) * t;
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function angleLerp(a, b, t) {
+    var d = b - a;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return a + d * t;
+  }
+
+  function inRect(x, y, rect) {
+    return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
   }
 
   function len(x, y) {
     return Math.sqrt(x * x + y * y);
   }
 
-  function normalize(x, y) {
-    var l = Math.sqrt(x * x + y * y);
-    if (l < 1e-6) return { x: 0, y: 0 };
-    return { x: x / l, y: y / l };
-  }
-
-  function pointInRect(px, py, rect) {
-    return px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h;
-  }
-
-  function formatNumber(n) {
-    return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  }
-
-  function formatClock(sec) {
-    var s = Math.max(0, Math.ceil(sec));
-    var m = Math.floor(s / 60);
-    var r = s % 60;
-    return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
-  }
-
-  BOB.register('Math2D', {
-    TWO_PI: TWO_PI,
+  BOB.register('Math2d', {
+    dist: dist,
+    dist2: dist2,
+    angleTo: angleTo,
     clamp: clamp,
     lerp: lerp,
-    smoothstep: smoothstep,
-    dist: dist,
-    distSq: distSq,
-    angleTo: angleTo,
-    wrapAngle: wrapAngle,
-    lerpAngle: lerpAngle,
-    len: len,
-    normalize: normalize,
-    pointInRect: pointInRect,
-    formatNumber: formatNumber,
-    formatClock: formatClock
+    angleLerp: angleLerp,
+    inRect: inRect,
+    len: len
   });
 })(window.BOB);

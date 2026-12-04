@@ -36,23 +36,28 @@
     if (hold >= 300) {
       var near = BOB.BeaconRouteHint ? BOB.BeaconRouteHint.findNearestLitBeacon(state) : null;
       var dest = near ? near.beaconName.toUpperCase() + ' (' + near.distance + 'U)' : 'THE NEAREST LIT BEACON';
+      var nextFind = chain.nextFindValue || 0;
       return {
         action: 'bank-now',
-        text: 'HOLD ' + hold + ' AT CHAIN x' + level + ' — BANK NOW AT ' + dest + '. THE NEXT FIND IS NOT WORTH THE STRAND.',
+        text: 'BEST NOW: BANK AT CHAIN x' + level + ' — +' + hold + ' SAFE, NEXT FIND ONLY +' + nextFind + ' — AT ' + dest + '.',
         value: hold,
         priority: 90
       };
     }
     if (level === 0) {
       var open = 0;
+      var firstValue = 10;
       if (state.sites) {
         for (var i = 0; i < state.sites.length; i++) {
-          if (!state.sites[i].harvested && state.sites[i].systemId === state.currentSystemId) open++;
+          if (!state.sites[i].harvested && state.sites[i].systemId === state.currentSystemId) {
+            open++;
+            if (open === 1) firstValue = state.sites[i].baseValue || 10;
+          }
         }
       }
       return {
         action: 'scan',
-        text: 'CHAIN EMPTY — SCAN (SPACE). ' + open + ' SITES OPEN HERE. FIRST FIND +18 CHARTS, CHAIN STARTS AT x1.',
+        text: 'CHAIN EMPTY — SCAN (SPACE). ' + open + ' SITES OPEN HERE. FIRST FIND +' + firstValue + ' CHARTS, CHAIN STARTS AT x1.',
         value: open,
         priority: 70
       };
@@ -60,7 +65,7 @@
     if (level >= 6) {
       return {
         action: 'bank-soon',
-        text: 'CHAIN x' + level + ' — HOLD ' + hold + '. ONE MORE LINK PAYS DOUBLE, ONE STRAND LOSES IT ALL. BANK WITHIN THIS SOL.',
+        text: 'BEST NOW: BANK AT CHAIN x' + level + ' — +' + hold + ' SAFE, NEXT FIND ONLY +' + (chain.nextFindValue || 0) + '. ONE MORE LINK PAYS DOUBLE, ONE STRAND LOSES IT ALL.',
         value: hold,
         priority: 85
       };

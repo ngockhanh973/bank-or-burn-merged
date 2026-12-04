@@ -1,57 +1,76 @@
-(function (BOB) {
-  'use strict';
-
+// solClock.js — the clock: six sols, one Long Dark, no extensions.
+// A sol is 120 seconds. Six sols is 720 seconds. At the end of the sixth
+// the Long Dark comes, the run ends, and the banked charts are counted.
+// The clock advances only while the run is playing — paused means paused,
+// and a strand does not stop the clock, because the fog does not care
+// that you are stranded. Every sol boundary emits 'solAdvance', which is
+// when the rivals run their loop, the storms change, and the forecast
+// rewrites itself.
+(function registerSolClock(BOB) {
   function createClock() {
-    var total = BOB.CONST.TOTAL_SOLS * BOB.CONST.SOL_DURATION_SEC;
     return {
       elapsedSec: 0,
-      totalSec: total,
+      totalSec: 720,
       sol: 1,
       solProgress: 0,
-      remainingSec: total,
+      remainingSec: 720,
       longDarkTriggered: false
     };
   }
 
   function syncDerived(clock) {
-    var dur = BOB.CONST.SOL_DURATION_SEC;
-    clock.elapsedSec = BOB.Math2D.clamp(clock.elapsedSec, 0, clock.totalSec);
-    clock.remainingSec = Math.max(0, clock.totalSec - clock.elapsedSec);
-    var solIndex = Math.floor(clock.elapsedSec / dur) + 1;
-    clock.sol = Math.min(BOB.CONST.TOTAL_SOLS, solIndex);
-    clock.solProgress = (clock.elapsedSec % dur) / dur;
-    if (clock.remainingSec <= 0) {
-      clock.sol = BOB.CONST.TOTAL_SOLS;
-      clock.solProgress = 1;
-    }
+    if (!clock) return clock;
+    var total = clock.totalSec || 720;
+    var elapsed = Math.max(0, clock.elapsedSec || 0);
+    clock.sol = Math.min(6, Math.floor(elapsed / 120) + 1);
+    clock.solProgress = Math.min(1, (elapsed % 120) / 120);
+    clock.remainingSec = Math.max(0, total - elapsed);
+    return clock;
   }
 
-  function advanceClock(clock, dtSec, state) {
-    if (clock.longDarkTriggered) return false;
-    var prevSol = clock.sol;
-    clock.elapsedSec += dtSec;
+  function advanceClock(state, dt) {
+    var clock = state.clock;
+    if (!clock || state.paused) return clock;
+    var step = typeof dt === 'number' && dt > 0 ? dt : 0.016;
+    var prevSol = clock.sol || 1;
+    clock.elapsedSec = (clock.elapsedSec || 0) + step;
     syncDerived(clock);
-
-    if (clock.sol > prevSol) {
-      for (var s = prevSol + 1; s <= clock.sol; s++) {
-        BOB.Events.emit('solAdvance', { sol: s, state: state });
+    if (clock.sol !== prevSol) {
+      clock.sol = Math.min(6, clock.sol);
+      if (BOB.Events && typeof BOB.Events.emit === 'function') {
+        try { BOB.Events.emit('solAdvance', { sol: clock.sol, prevSol: prevSol }); } catch (err) { /* event is best-effort */ }
+      }
+      if (BOB.RivalEngine && state.rivals) {
+        try { BOB.RivalEngine.advanceSol(state, clock.sol); } catch (err) { /* rival advance is best-effort */ }
+      }
+      if (BOB.SolStorms) {
+        try { BOB.SolStorms.applyForSol(state, clock.sol); } catch (err) { /* storm apply is best-effort */ }
+      }
+      if (BOB.SolArc && state.solArc) {
+        try { BOB.SolArc.recordSolMilestone(state, clock.sol); } catch (err) { /* arc is best-effort */ }
       }
     }
-
-    if (clock.remainingSec <= 0 && !clock.longDarkTriggered) {
+    if (clock.elapsedSec >= (clock.totalSec || 720) && !clock.longDarkTriggered) {
       clock.longDarkTriggered = true;
-      BOB.Events.emit('longDark', { state: state });
-      return true;
+      if (BOB.LongDark && typeof BOB.LongDark.triggerLongDark === 'function') {
+        try { BOB.LongDark.triggerLongDark(state); } catch (err) { /* long dark is best-effort */ }
+      }
+      if (BOB.Events && typeof BOB.Events.emit === 'function') {
+        try { BOB.Events.emit('longDark', { sol: 6 }); } catch (err) { /* event is best-effort */ }
+      }
     }
-    return false;
+    return clock;
   }
 
-  function advanceSolFraction(clock, solFraction, state) {
-    return advanceClock(clock, solFraction * BOB.CONST.SOL_DURATION_SEC, state);
+  function advanceSolFraction(state, dt) {
+    return advanceClock(state, dt);
   }
 
   function formatCountdown(clock) {
-    return 'LONG DARK IN ' + BOB.Math2D.formatClock(clock.remainingSec);
+    var remaining = Math.max(0, Math.round((clock && clock.remainingSec) || 0));
+    var mins = Math.floor(remaining / 60);
+    var secs = remaining % 60;
+    return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
   }
 
   BOB.register('SolClock', {
