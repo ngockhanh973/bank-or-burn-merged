@@ -1,52 +1,45 @@
-(function (BOB) {
-  'use strict';
-
-  function getSitesForSystem(state, systemId) {
-    var out = [];
-    for (var i = 0; i < state.sites.length; i++) {
-      if (state.sites[i].systemId === systemId) {
-        out.push(state.sites[i]);
-      }
-    }
-    return out;
+// siteState.js — one site, and the three questions about it.
+// Is it harvested? Is it revealed? Can it be harvested now? Three
+// questions, three functions, no surprises. A site can be harvested
+// when it is revealed, not yet harvested, and the ship is close — the
+// loop checks the distance, this module checks the rest. A rival's
+// claim marks it harvested, and harvested is harvested, whoever did it.
+(function registerSiteState(BOB) {
+  function isHarvested(site) {
+    return !!(site && site.harvested);
   }
 
-  function countHarvested(state) {
-    var n = 0;
-    for (var i = 0; i < state.sites.length; i++) {
-      if (state.sites[i].harvested) n += 1;
-    }
-    return n;
+  function isRevealed(site) {
+    return !!(site && site.revealed);
   }
 
-  function countOpenInSystem(state, systemId) {
-    var n = 0;
-    for (var i = 0; i < state.sites.length; i++) {
-      var s = state.sites[i];
-      if (s.systemId === systemId && !s.harvested) n += 1;
-    }
-    return n;
+  function reveal(site) {
+    if (!site) return false;
+    site.revealed = true;
+    return true;
   }
 
-  function findNearestOpenSite(state) {
-    var best = null;
-    var bestD = Infinity;
-    for (var i = 0; i < state.activeSystemSites.length; i++) {
-      var s = state.activeSystemSites[i];
-      if (s.harvested) continue;
-      var d = BOB.Math2D.dist(state.ship.x, state.ship.y, s.x, s.y);
-      if (d < bestD) {
-        bestD = d;
-        best = s;
-      }
-    }
-    return best ? { site: best, dist: bestD } : null;
+  function canHarvest(state, site) {
+    if (!site || site.harvested || !site.revealed) return false;
+    var ship = state.ship || {};
+    var dx = (ship.x || 0) - (site.x || 0);
+    var dy = (ship.y || 0) - (site.y || 0);
+    return dx * dx + dy * dy <= 62 * 62;
+  }
+
+  function describe(site) {
+    if (!site) return 'NO SITE';
+    var status = site.harvested
+      ? (site.harvestedByRival ? 'TAKEN BY RIVAL' : 'HARVESTED +' + (site.harvestedValue || 0))
+      : site.revealed ? 'REVEALED — ' + (site.kindName || '') + ' (BASE ' + (site.baseValue || 0) + ')' : 'HIDDEN — SCAN TO REVEAL';
+    return (site.name || site.id) + ' — ' + status;
   }
 
   BOB.register('SiteState', {
-    getSitesForSystem: getSitesForSystem,
-    countHarvested: countHarvested,
-    countOpenInSystem: countOpenInSystem,
-    findNearestOpenSite: findNearestOpenSite
+    isHarvested: isHarvested,
+    isRevealed: isRevealed,
+    reveal: reveal,
+    canHarvest: canHarvest,
+    describe: describe
   });
 })(window.BOB);

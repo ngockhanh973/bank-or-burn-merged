@@ -206,7 +206,9 @@
         x: home.mapX + (rng.next() - 0.5) * 900,
         y: home.mapY + (rng.next() - 0.5) * 700,
         size: 1 + rng.next() * 2.5,
-        phase: rng.next() * Math.PI * 2
+        phase: rng.next() * Math.PI * 2,
+        vx: (d % 5 - 2) * 0.6,
+        vy: ((d * 3) % 5 - 2) * 0.5
       });
     }
     state.activeSystemSites = sites.filter(function (site) { return site.systemId === 'sys-01'; });

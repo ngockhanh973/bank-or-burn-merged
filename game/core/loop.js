@@ -144,13 +144,24 @@
   }
 
   function updateFog(state, dt) {
-    var wall = state.fogWall || {};
-    wall.waveTime = (wall.waveTime || 0) + dt;
-    var sol = (state.clock && state.clock.sol) || 1;
-    var target = Math.min(wall.max || 0.56, (wall.min || 0.12) + (sol - 1) * 0.07);
-    wall.wallScreenFraction = Math.min(target, (wall.wallScreenFraction || 0.12) + (wall.closingRate || 0.0022) * dt * 10);
-    wall.coralPulse = 0.5 + 0.5 * Math.sin((state.time || 0) * 1.8);
-    if (state.fogFront) state.fogFront.sol = sol;
+    if (BOB.FogWall && typeof BOB.FogWall.update === 'function') {
+      try { BOB.FogWall.update(state, dt); } catch (err) { /* wall is best-effort */ }
+    } else {
+      var wall = state.fogWall || {};
+      wall.waveTime = (wall.waveTime || 0) + dt;
+      var sol = (state.clock && state.clock.sol) || 1;
+      var target = Math.min(wall.max || 0.56, (wall.min || 0.12) + (sol - 1) * 0.07);
+      wall.wallScreenFraction = Math.min(target, (wall.wallScreenFraction || 0.12) + (wall.closingRate || 0.0022) * dt * 10);
+      wall.coralPulse = 0.5 + 0.5 * Math.sin((state.time || 0) * 1.8);
+    }
+    if (BOB.FogFront && typeof BOB.FogFront.update === 'function') {
+      try { BOB.FogFront.update(state, dt); } catch (err) { /* front is best-effort */ }
+    } else if (state.fogFront) {
+      state.fogFront.sol = (state.clock && state.clock.sol) || 1;
+    }
+    if (BOB.FogBanks && typeof BOB.FogBanks.update === 'function') {
+      try { BOB.FogBanks.update(state, dt); } catch (err) { /* banks are best-effort */ }
+    }
   }
 
   function updateStrand(state, dt) {
@@ -172,7 +183,11 @@
     }
     if ((oil.current || 0) <= 0 && (chain.level || 0) > 0) {
       var grace = 2.2;
-      if (state.refits && state.refits.tiers) grace += (state.refits.tiers.hull || 0);
+      if (BOB.FogHazards && typeof BOB.FogHazards.graceSeconds === 'function') {
+        try { grace = BOB.FogHazards.graceSeconds(state); } catch (err) { /* grace is best-effort */ }
+      } else if (state.refits && state.refits.tiers) {
+        grace += (state.refits.tiers.hull || 0);
+      }
       state._strandGrace = (state._strandGrace || 0) + dt;
       if (state._strandGrace >= grace) {
         triggerStrand(state);
@@ -308,6 +323,18 @@
       if (BOB.BeaconLights) {
         try { BOB.BeaconLights.update(state, stepDt); } catch (err) { /* lights are best-effort */ }
       }
+      if (BOB.FindPopups && typeof BOB.FindPopups.update === 'function') {
+        try { BOB.FindPopups.update(state, stepDt); } catch (err) { /* popups are best-effort */ }
+      }
+      if (BOB.FeatToast && typeof BOB.FeatToast.update === 'function') {
+        try { BOB.FeatToast.update(state, stepDt); } catch (err) { /* toast is best-effort */ }
+      }
+      if (BOB.DebrisDust && typeof BOB.DebrisDust.update === 'function') {
+        try { BOB.DebrisDust.update(state, stepDt); } catch (err) { /* debris is best-effort */ }
+      }
+      if (BOB.AmbientComets && typeof BOB.AmbientComets.update === 'function') {
+        try { BOB.AmbientComets.update(state, stepDt); } catch (err) { /* comets are best-effort */ }
+      }
       updateStrand(state, stepDt);
       updatePickups(state);
       featTimer += stepDt;
@@ -315,6 +342,9 @@
         featTimer = 0;
         if (BOB.FeatTracker) {
           try { BOB.FeatTracker.evaluateAll(state); } catch (err) { /* feats are best-effort */ }
+        }
+        if (BOB.TelemetryRecorder && typeof BOB.TelemetryRecorder.snapshot === 'function') {
+          try { BOB.TelemetryRecorder.snapshot(state); } catch (err) { /* snapshot is best-effort */ }
         }
       }
       checkWin(state);

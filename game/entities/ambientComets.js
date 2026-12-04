@@ -1,33 +1,38 @@
-(function (BOB) {
-  'use strict';
-
-  function createComets(rng) {
+// ambientComets.js — the comets: three slow arcs across the deep.
+// Three comets cross the shoal on long, slow arcs — white-gold heads
+// with fading tails, far away, unhurried. They are the sky moving:
+// proof the world does not wait for the player. The module moves
+// them; the render module draws them. A comet that crosses the frame
+// is a clock the player can feel.
+(function registerAmbientComets(BOB) {
+  function createComets(state) {
+    var rng = state.rng || null;
     var list = [];
     for (var i = 0; i < 3; i++) {
       list.push({
-        x: rng.range(180, 1180),
-        y: rng.range(90, 460),
-        vx: -rng.range(28, 52),
-        vy: rng.range(12, 24),
-        length: rng.range(55, 110),
-        alpha: rng.range(0.25, 0.5)
+        x: rng ? rng.range(-900, 900) : -600 + i * 600,
+        y: rng ? rng.range(-700, 700) : -400 + i * 350,
+        vx: 14 + i * 5,
+        vy: 6 + i * 3,
+        tail: 90 + i * 30,
+        phase: i * 2.1
       });
     }
     return list;
   }
 
-  function update(comets, dt) {
-    var W = BOB.CONST.VIEW_W;
-    var H = BOB.CONST.VIEW_H;
+  function update(state, dt) {
+    var comets = state.comets || [];
+    var step = typeof dt === 'number' && dt > 0 ? dt : 0.016;
     for (var i = 0; i < comets.length; i++) {
-      var c = comets[i];
-      c.x += c.vx * dt;
-      c.y += c.vy * dt;
-      if (c.x < -160 || c.y > H + 120) {
-        c.x = W + 120 + (i * 170) % 320;
-        c.y = 70 + (i * 110) % 240;
-      }
+      var comet = comets[i];
+      comet.x += (comet.vx || 0) * step;
+      comet.y += (comet.vy || 0) * step;
+      comet.phase = (comet.phase || 0) + step * 0.3;
+      if (comet.x > 1250) { comet.x = -1250; comet.y = -600 + (i * 400); }
+      if (comet.y > 800) comet.y = -800;
     }
+    return comets;
   }
 
   BOB.register('AmbientComets', {

@@ -1,87 +1,104 @@
-(function (BOB) {
-  'use strict';
-
-  function createScanState() {
-    return {
-      active: false,
-      radius: 0,
-      maxRadius: BOB.CONST.SCAN_BASE_RADIUS,
-      originX: 0,
-      originY: 0,
-      alpha: 0,
-      cooldown: 0,
-      totalPings: 0,
-      highlightedSiteIds: [],
-      bearingAngle: null
-    };
+// scanPing.js — the scan: one ping, and the dark gives up its secrets.
+// SPACE sends a ping: a gold ring that expands from the ship to the
+// scan radius — 520 base, +15/30/50% by scanner refit, +50% on the
+// last sol from the Scanner's "Night Owl" trait. Every unrevealed site
+// inside the ring lights up: revealed, named, ready to fly to. The
+// ping costs 1.3 seconds of cooldown — 1.5x that in fog tiers 4–5,
+// where the Navigator's fear makes the scan slow. The ping is the
+// game's verb for looking, and looking is how a run begins.
+(function registerScanPing(BOB) {
+  function scanRadiusFor(state) {
+    var base = 520;
+    var mult = 1;
+    if (state.refits && state.refits.tiers) {
+      var tier = state.refits.tiers.scanner || 0;
+      if (tier === 1) mult = 1.15;
+      else if (tier === 2) mult = 1.3;
+      else if (tier >= 3) mult = 1.5;
+    }
+    var sol = (state.clock && state.clock.sol) || 1;
+    if (sol >= 6 && state.crew) {
+      var members = state.crew.members || [];
+      for (var i = 0; i < members.length; i++) {
+        if (members[i].id === 'scanner') mult *= 1.5;
+      }
+    }
+    return Math.round(base * mult);
   }
 
-  function triggerScan(state) {
-    var scan = state.scanPing;
-    if (scan.cooldown > 0) return false;
-
-    var mult = BOB.RefitEffects.getScannerRadiusMultiplier(state.refits);
-    scan.active = true;
-    scan.radius = 28;
-    scan.maxRadius = Math.round(BOB.CONST.SCAN_BASE_RADIUS * mult);
-    scan.originX = state.ship.x;
-    scan.originY = state.ship.y;
-    scan.alpha = 1.0;
-    scan.cooldown = BOB.CONST.SCAN_COOLDOWN_SEC;
-    scan.totalPings += 1;
-    scan.highlightedSiteIds.length = 0;
-    state.onboarding.hasScanned = true;
-
-    // Reveal 1-3 nearest unharvested glints & compute bearing to closest one
-    var open = [];
-    for (var i = 0; i < state.activeSystemSites.length; i++) {
-      var s = state.activeSystemSites[i];
-      if (s.harvested) continue;
-      var d = BOB.Math2D.dist(state.ship.x, state.ship.y, s.x, s.y);
-      open.push({ site: s, dist: d });
+  function cooldownFor(state) {
+    var base = 1.3;
+    var tier = 1;
+    if (state.systems && state.currentSystemId) {
+      for (var i = 0; i < state.systems.length; i++) {
+        if (state.systems[i].id === state.currentSystemId) tier = state.systems[i].currentFogTier || 1;
+      }
     }
-    open.sort(function (a, b) {
-      return a.dist - b.dist;
-    });
+    if (tier >= 4 && state.crew) return base * 1.5;
+    return base;
+  }
 
-    var revealedCount = Math.min(3, open.length);
-    for (var k = 0; k < revealedCount; k++) {
-      open[k].site.revealed = true;
-      scan.highlightedSiteIds.push(open[k].site.id);
+  function startPing(state) {
+    var ping = state.scanPing || {};
+    if ((ping.cooldown || 0) > 0) return false;
+    var ship = state.ship || {};
+    var radius = scanRadiusFor(state);
+    ping.active = true;
+    ping.radius = 0;
+    ping.maxRadius = radius;
+    ping.originX = ship.x || 0;
+    ping.originY = ship.y || 0;
+    ping.alpha = 0.85;
+    ping.cooldown = cooldownFor(state);
+    ping.totalPings = (ping.totalPings || 0) + 1;
+    ping.highlightedSiteIds = [];
+    var sites = state.activeSystemSites || [];
+    for (var i = 0; i < sites.length; i++) {
+      var site = sites[i];
+      if (site.harvested) continue;
+      var dx = (ship.x || 0) - (site.x || 0);
+      var dy = (ship.y || 0) - (site.y || 0);
+      if (dx * dx + dy * dy <= radius * radius) {
+        site.revealed = true;
+        ping.highlightedSiteIds.push(site.id);
+      }
     }
-
-    if (open.length > 0) {
-      scan.bearingAngle = BOB.Math2D.angleTo(state.ship.x, state.ship.y, open[0].site.x, open[0].site.y);
-    } else {
-      scan.bearingAngle = null;
+    if (sites.length) {
+      var best = null;
+      var bestD = Infinity;
+      for (var j = 0; j < sites.length; j++) {
+        if (sites[j].harvested) continue;
+        var ddx = (ship.x || 0) - (sites[j].x || 0);
+        var ddy = (ship.y || 0) - (sites[j].y || 0);
+        var d = ddx * ddx + ddy * ddy;
+        if (d < bestD) { bestD = d; best = sites[j]; }
+      }
+      if (best) {
+        ping.bearingAngle = Math.atan2(best.y - (ship.y || 0), best.x - (ship.x || 0));
+      }
     }
-
-    BOB.Events.emit('scanPing', {
-      state: state,
-      revealedCount: revealedCount
-    });
+    state.scanPing = ping;
     return true;
   }
 
-  function updateScan(state, dt) {
-    var scan = state.scanPing;
-    if (scan.cooldown > 0) {
-      scan.cooldown = Math.max(0, scan.cooldown - dt);
+  function update(state, dt) {
+    var ping = state.scanPing || {};
+    var step = typeof dt === 'number' && dt > 0 ? dt : 0.016;
+    if ((ping.cooldown || 0) > 0) ping.cooldown = Math.max(0, ping.cooldown - step);
+    if (!ping.active) return ping;
+    ping.radius = (ping.radius || 0) + step * 620;
+    ping.alpha = Math.max(0, 0.85 * (1 - (ping.radius || 0) / (ping.maxRadius || 520)));
+    if ((ping.radius || 0) >= (ping.maxRadius || 520)) {
+      ping.active = false;
+      ping.alpha = 0;
     }
-    if (!scan.active) return;
-
-    scan.radius += (scan.maxRadius * 1.15) * dt;
-    scan.alpha = BOB.Math2D.clamp(1 - scan.radius / scan.maxRadius, 0, 1);
-
-    if (scan.radius >= scan.maxRadius) {
-      scan.active = false;
-      scan.alpha = 0;
-    }
+    return ping;
   }
 
   BOB.register('ScanPing', {
-    createScanState: createScanState,
-    triggerScan: triggerScan,
-    updateScan: updateScan
+    startPing: startPing,
+    update: update,
+    scanRadiusFor: scanRadiusFor,
+    cooldownFor: cooldownFor
   });
 })(window.BOB);

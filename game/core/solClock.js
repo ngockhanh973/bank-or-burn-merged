@@ -45,6 +45,21 @@
       }
       if (BOB.SolStorms) {
         try { BOB.SolStorms.applyForSol(state, clock.sol); } catch (err) { /* storm apply is best-effort */ }
+        if (BOB.StormEvents && BOB.SolStorms.stormForSol) {
+          try {
+            var storm = BOB.SolStorms.stormForSol(clock.sol);
+            if (storm) {
+              BOB.StormEvents.record(state, {
+                sol: clock.sol,
+                name: storm.name,
+                effect: storm.effect || storm.desc || '',
+                wallDelta: storm.wallDelta || 0,
+                tierDelta: storm.tierDelta || 0,
+                rivalDelta: storm.rivalDelta || 0
+              });
+            }
+          } catch (err) { /* storm log is best-effort */ }
+        }
       }
       if (BOB.FogTimeline) {
         try { BOB.FogTimeline.applySol(state, clock.sol); } catch (err) { /* fog timeline is best-effort */ }

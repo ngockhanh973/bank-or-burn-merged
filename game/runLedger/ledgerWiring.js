@@ -9,7 +9,17 @@
 // wrappers already record those, and recording them twice would be the
 // old bug wearing a new coat.
 (function registerLedgerWiring(BOB) {
-  var installed = false;
+  var handlers = {};
+
+  function offAll() {
+    var Events = BOB.Events;
+    if (!Events || typeof Events.off !== 'function') return;
+    var names = Object.keys(handlers);
+    for (var i = 0; i < names.length; i++) {
+      try { Events.off(names[i], handlers[names[i]]); } catch (err) { /* off is best-effort */ }
+    }
+    handlers = {};
+  }
 
   function wrapBankHold() {
     var Banking = BOB.Banking;
@@ -34,6 +44,9 @@
           systemId: state.currentSystemId || null,
           label: 'BANKED ' + amount + ' AT ' + ((state.ship && state.ship.dockedBeaconId) || 'BEACON')
         });
+        if (BOB.SolArc && typeof BOB.SolArc.recordBank === 'function') {
+          try { BOB.SolArc.recordBank(state, amount); } catch (err) { /* arc record is best-effort */ }
+        }
         if (state.stats) {
           state.stats.maxSingleBank = Math.max(state.stats.maxSingleBank || 0, amount);
         }
@@ -106,58 +119,57 @@
   function subscribeEvents(state) {
     var Events = BOB.Events;
     if (!Events || typeof Events.on !== 'function') return;
-    try {
-      Events.on('find', function (payload) {
-        var p = payload || {};
-        BOB.RunLedger.record(state, {
-          kind: 'find',
-          source: 'site',
-          amount: 0,
-          value: p.value || p.amount || 0,
-          chainLevel: p.chainLevel || (state.chain && state.chain.level) || 0,
-          fogTier: p.fogTier || currentFogTier(state),
-          siteId: p.siteId || null,
-          label: 'FIND +' + (p.value || p.amount || 0)
-        });
+    // A restart creates a NEW state object — the old closures would
+    // record the new run's events into the old run's ledger. So every
+    // install unsubscribes the previous run's handlers first, then
+    // subscribes fresh ones bound to this run's state.
+    offAll();
+    handlers.find = function (payload) {
+      var p = payload || {};
+      BOB.RunLedger.record(state, {
+        kind: 'find',
+        source: 'site',
+        amount: 0,
+        value: p.value || p.amount || 0,
+        chainLevel: p.chainLevel || (state.chain && state.chain.level) || 0,
+        fogTier: p.fogTier || currentFogTier(state),
+        siteId: p.siteId || null,
+        label: 'FIND +' + (p.value || p.amount || 0)
       });
-    } catch (err) { /* find subscription is best-effort */ }
-    try {
-      Events.on('burnJump', function (payload) {
-        var p = payload || {};
-        BOB.RunLedger.record(state, {
-          kind: 'burn',
-          source: 'jump',
-          amount: p.chartsBurned || p.amount || p.cost || 0,
-          label: 'JUMP BURN -' + (p.chartsBurned || p.amount || p.cost || 0)
-        });
+    };
+    handlers.burnJump = function (payload) {
+      var p = payload || {};
+      BOB.RunLedger.record(state, {
+        kind: 'burn',
+        source: 'jump',
+        amount: p.chartsBurned || p.amount || p.cost || 0,
+        label: 'JUMP BURN -' + (p.chartsBurned || p.amount || p.cost || 0)
       });
-    } catch (err) { /* burn subscription is best-effort */ }
-    try {
-      Events.on('strand', function (payload) {
-        var p = payload || {};
-        BOB.RunLedger.record(state, {
-          kind: 'strand',
-          source: 'fog',
-          amount: 0,
-          lostValue: p.lostValue || p.lost || p.amount || 0,
-          chainLevel: p.chainLevel || p.brokenLevel || 0,
-          fogTier: p.fogTier || currentFogTier(state),
-          oilAt: typeof p.oilAt === 'number' ? p.oilAt : ((state.oil && state.oil.current) || 0),
-          label: 'STRANDED — LOST ' + (p.lostValue || p.lost || p.amount || 0)
-        });
+    };
+    handlers.strand = function (payload) {
+      var p = payload || {};
+      BOB.RunLedger.record(state, {
+        kind: 'strand',
+        source: 'fog',
+        amount: 0,
+        lostValue: p.lostValue || p.lost || p.amount || 0,
+        chainLevel: p.chainLevel || p.brokenLevel || 0,
+        fogTier: p.fogTier || currentFogTier(state),
+        oilAt: typeof p.oilAt === 'number' ? p.oilAt : ((state.oil && state.oil.current) || 0),
+        label: 'STRANDED — LOST ' + (p.lostValue || p.lost || p.amount || 0)
       });
-    } catch (err) { /* strand subscription is best-effort */ }
-    try {
-      Events.on('longDark', function () {
-        BOB.RunLedger.record(state, { kind: 'longdark', source: 'clock', amount: 0, label: 'THE LONG DARK' });
-      });
-    } catch (err) { /* longDark subscription is best-effort */ }
-    try {
-      Events.on('solAdvance', function (payload) {
-        var p = payload || {};
-        BOB.RunLedger.record(state, { kind: 'sol', source: 'clock', amount: 0, sol: p.sol || ((state.clock && state.clock.sol) || 1), label: 'SOL ' + (p.sol || '') });
-      });
-    } catch (err) { /* sol subscription is best-effort */ }
+    };
+    handlers.longDark = function () {
+      BOB.RunLedger.record(state, { kind: 'longdark', source: 'clock', amount: 0, label: 'THE LONG DARK' });
+    };
+    handlers.solAdvance = function (payload) {
+      var p = payload || {};
+      BOB.RunLedger.record(state, { kind: 'sol', source: 'clock', amount: 0, sol: p.sol || ((state.clock && state.clock.sol) || 1), label: 'SOL ' + (p.sol || '') });
+    };
+    var names = Object.keys(handlers);
+    for (var i = 0; i < names.length; i++) {
+      try { Events.on(names[i], handlers[names[i]]); } catch (err) { /* subscription is best-effort */ }
+    }
   }
 
   function currentFogTier(state) {
@@ -173,10 +185,7 @@
     wrapBankHold();
     wrapBuyOil();
     wrapBuyRefit();
-    if (!installed) {
-      subscribeEvents(state);
-      installed = true;
-    }
+    subscribeEvents(state);
     return state.runLedger;
   }
 
