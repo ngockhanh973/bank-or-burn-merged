@@ -17,7 +17,7 @@
   function engineMult(state) {
     var tier = 0;
     if (state.refits && state.refits.tiers) tier = state.refits.tiers.engine || 0;
-    if (tier >= 3) return 0.55;
+    if (tier >= 3) return 0.5;
     if (tier === 2) return 0.7;
     if (tier === 1) return 0.85;
     return 1;

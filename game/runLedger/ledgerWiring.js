@@ -156,6 +156,7 @@
         chainLevel: p.chainLevel || p.brokenLevel || 0,
         fogTier: p.fogTier || currentFogTier(state),
         oilAt: typeof p.oilAt === 'number' ? p.oilAt : ((state.oil && state.oil.current) || 0),
+        sol: (state.clock && state.clock.sol) || 1,
         label: 'STRANDED — LOST ' + (p.lostValue || p.lost || p.amount || 0)
       });
     };

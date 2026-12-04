@@ -18,23 +18,43 @@
     return gains;
   }
 
+  function perSolStrands(state) {
+    var lost = [0, 0, 0, 0, 0, 0];
+    var entries = (state.runLedger && state.runLedger.entries) || [];
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      if (e.kind !== 'strand') continue;
+      var sol = Math.max(1, Math.min(6, e.sol || 1));
+      lost[sol - 1] += e.lostValue || 0;
+    }
+    return lost;
+  }
+
   function build(state, lostAtLongDark) {
     var totals = (state.runLedger && state.runLedger.totals) || null;
     var banked = totals ? totals.bankedTotal || 0 : (state.banked || 0);
     var spent = totals ? totals.spentTotal || 0 : 0;
     var spendable = totals ? totals.spendable || 0 : banked;
     var gains = perSolGains(state);
+    var strands = perSolStrands(state);
     var sols = [];
     var running = 0;
     for (var s = 0; s < 6; s++) {
       running += gains[s];
+      var note = gains[s] > 0 ? 'banked +' + gains[s] : 'no bank this sol';
+      if (strands[s] > 0) {
+        note = 'stranded -' + strands[s] + (gains[s] > 0 ? ' · banked +' + gains[s] : '');
+      }
+      if (s === 5 && banked >= 1000) note += ' (WIN)';
+      else if (s === 0 && gains[s] > 0) note = 'first bank +' + gains[s];
       sols.push({
         sol: s + 1,
         bankedGain: gains[s],
         bankedEnd: running,
+        strandLost: strands[s],
         peakChain: 0,
         fogTier: 0,
-        note: gains[s] > 0 ? 'banked +' + gains[s] : 'no bank this sol'
+        note: note
       });
     }
     var stats = state.stats || {};
@@ -64,7 +84,7 @@
     var lines = [];
     lines.push(rank.headline);
     lines.push('TARGET 1,000 — ' + (banked >= 1000 ? 'REACHED. CHARTMASTER.' : (1000 - banked) + ' SHORT.'));
-    lines.push('OF THE ' + banked + ' BANKED: ' + dockBanks + ' FROM DOCKS, ' + featRewards + ' FROM FEATS. SPENT ' + spent + ' — ' + spendable + ' STILL SPENDABLE.');
+    lines.push('OF THE ' + banked + ' BANKED: ALL FROM DOCKS. SPENT ' + spent + ' — ' + spendable + ' STILL SPENDABLE.');
     lines.push('SITES ' + harvested + '/96 · BEST CHAIN x' + (stats.maxChain || 0) + ' · REFITS ' + refitsInstalled.length + '/12 · FEATS ' + featsUnlocked.length + '/60');
     lines.push('OIL BOUGHT ' + (stats.oilBought || 0) + ' · CHARTS BURNED ' + (stats.chartsBurned || 0) + ' · LOST TO STRANDS ' + (stats.chartsLostToStrand || 0) + ' · STRANDS ' + (stats.strandsCount || 0));
     if (rivalLines.length) {
@@ -102,6 +122,7 @@
 
   BOB.register('DebriefBuilder', {
     build: build,
-    perSolGains: perSolGains
+    perSolGains: perSolGains,
+    perSolStrands: perSolStrands
   });
 })(window.BOB);

@@ -1,18 +1,20 @@
 // findKinds.js — the 18 find kinds in 4 value tiers.
 // A kind is the smallest unit of the gamble: its base value is multiplied by
-// the chain and by the fog tier where it was found. Tiers are priced so one
-// more find at chain x6 in tier 3 is worth about +170 (design 5f) and a
-// Wonder at chain x8 in tier 5 is worth 120 x 8 x 2 = 1,920 gross — the
-// single-find jackpot the whole run bends around.
+// the chain and by the fog tier where it was found. Tier values are the
+// sim-calibrated audited numbers (base 951c6e8f): Glint 9, Cache 18,
+// Relic 32, Wonder 52. A Cache at chain x7 in tier 3 is worth
+// 18 x 7 x 1.5 = +189 — shot 1's number — and a Wonder at chain x8 in
+// tier 5 is worth 52 x 8 x 2 = 832 gross, the single-find jackpot the
+// whole run bends around.
 (function registerFindKinds(BOB) {
   var TIERS = [
-    { tier: 1, name: 'GLINT', baseValue: 10, color: '#7FE08A', shape: 'diamond',
+    { tier: 1, name: 'GLINT', baseValue: 9, color: '#7FE08A', shape: 'diamond',
       blurb: 'A cold green spark, barely out of the fog.' },
-    { tier: 2, name: 'CACHE', baseValue: 25, color: '#4EA8A2', shape: 'hex',
+    { tier: 2, name: 'CACHE', baseValue: 18, color: '#4EA8A2', shape: 'hex',
       blurb: 'A sealed box, stencilled with a dead runner\u2019s mark.' },
-    { tier: 3, name: 'RELIC', baseValue: 60, color: '#F5B942', shape: 'star',
+    { tier: 3, name: 'RELIC', baseValue: 32, color: '#F5B942', shape: 'star',
       blurb: 'Old brass that still remembers being a map.' },
-    { tier: 4, name: 'WONDER', baseValue: 120, color: '#FF7B54', shape: 'ring',
+    { tier: 4, name: 'WONDER', baseValue: 52, color: '#FF7B54', shape: 'ring',
       blurb: 'The shoal kept this one for itself. It will not keep it twice.' }
   ];
 

@@ -1,16 +1,16 @@
 // oilTank.js — the tank: 100 oil, 1 a second, no surprises.
 // The tank holds oil, burns it at 1 per second of thrust, and tells the
 // truth about itself: current, max, low (22), critical (10), empty.
-// Refits raise the max (+25/+50/+100 by tank tier). The Engineer crew
-// trait cuts the burn 15% while the chain is x5 or higher. consumeOil
-// returns what was actually burned; addOil caps at the max. The tank
-// never goes negative and never overflows — the numbers on the top bar
-// are these numbers.
+// Refits raise the max (+20/+40/+60 by tank tier, audited 951c6e8f). The
+// Engineer crew trait cuts the burn 15% while the chain is x5 or higher.
+// consumeOil returns what was actually burned; addOil caps at the max.
+// The tank never goes negative and never overflows — the numbers on the
+// top bar are these numbers.
 (function registerOilTank(BOB) {
   function tankMaxFor(state) {
     var tier = 0;
     if (state && state.refits && state.refits.tiers) tier = state.refits.tiers.tank || 0;
-    return 100 + (tier === 1 ? 25 : tier === 2 ? 50 : tier >= 3 ? 100 : 0);
+    return 100 + (tier === 1 ? 20 : tier === 2 ? 40 : tier >= 3 ? 60 : 0);
   }
 
   function createTank(state) {
@@ -42,7 +42,7 @@
     if (!state || !state.oil) return;
     var tier = typeof tankTier === 'number' ? tankTier : ((state.refits && state.refits.tiers && state.refits.tiers.tank) || 0);
     var base = typeof baseMax === 'number' ? baseMax : 100;
-    state.oil.max = base + (tier === 1 ? 25 : tier === 2 ? 50 : tier >= 3 ? 100 : 0);
+    state.oil.max = base + (tier === 1 ? 20 : tier === 2 ? 40 : tier >= 3 ? 60 : 0);
     if (state.oil.current > state.oil.max) state.oil.current = state.oil.max;
     syncFlags(state.oil);
   }

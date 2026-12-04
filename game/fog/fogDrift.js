@@ -25,6 +25,11 @@
       if (d < nearestD) { nearestD = d; nearest = beacon; }
     }
     var strength = tier === 4 ? 6 : 12;
+    // Hull refits fight the drift: T1 Keel -20%, T2 Baffle -40%,
+    // T3 Stormcast -60% (audited refit bay, 951c6e8f).
+    var hullTier = 0;
+    if (state.refits && state.refits.tiers) hullTier = state.refits.tiers.hull || 0;
+    strength = strength * (1 - 0.2 * hullTier);
     if (!nearest || nearestD === 0) return { x: 0, y: 0, strength: strength, tier: tier };
     var ux = ((ship.x || 0) - nearest.x) / nearestD;
     var uy = ((ship.y || 0) - nearest.y) / nearestD;

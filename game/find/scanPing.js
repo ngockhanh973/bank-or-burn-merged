@@ -12,9 +12,9 @@
     var mult = 1;
     if (state.refits && state.refits.tiers) {
       var tier = state.refits.tiers.scanner || 0;
-      if (tier === 1) mult = 1.15;
-      else if (tier === 2) mult = 1.3;
-      else if (tier >= 3) mult = 1.5;
+      if (tier === 1) mult = 1.25;
+      else if (tier === 2) mult = 1.5;
+      else if (tier >= 3) mult = 2.0;
     }
     var sol = (state.clock && state.clock.sol) || 1;
     if (sol >= 6 && state.crew) {

@@ -82,10 +82,10 @@
   LOAD + FORECAST WARNED N SOLS AHEAD + LAST SAFE CHANCE + FIX). Add the
   LAST SAFE CHANCE line (from ledger: last bank before the strand). Shot 3
   shows all 5 readable at full size; shot 4 postmortem repeats the same
-  event (same numbers, same beacon). liveAdvice format: "BEST NOW: BANK AT
-  CHAIN x6 — +412 SAFE, NEXT FIND ONLY +170".
+  event (same numbers, same beacon). liveAdvice format (audited run):
+  "BEST NOW: BANK AT CHAIN x6 — +387 SAFE, NEXT FIND ONLY +189".
 - P1 dilemma priced on BOTH sides, shot 1 AND shot 2: PUSH ON must print
-  "NEXT FIND +170 · STRAND -412", not just its name; route A/B/C cost
+  "NEXT FIND +189 · STRAND -387", not just its name; route A/B/C cost
   badges (burn + oil + sol + fog tier + next find).
 - P1 dark/cream pill labels on scene (fix #3): beacon + fog tier in dark
   pill, clear of planet disc; "FOG FRONT 2.1 AU — CLOSING" also dark pill.
@@ -94,12 +94,35 @@
   sim (fog/chain/burn/oil run on the real clock — already true).
 - Shot 1 tension test: a stranger in 3s must say "higher chain = easier to
   lose everything, fog is coming". If not, fix art, don't add explainer text.
-- Antigravity base @ 744bfb82 (checked 02:46 05/12 — still latest; its own
-  fix task started 02:44, no new commit yet). If a newer commit lands,
-  re-base with the same pattern-safe method (git fetch + read-tree, no
-  clone/cp/heredoc into repo files) and re-apply deletions + my files.
+- RE-BASED 03:12 05/12 onto Antigravity 951c6e8f (fetch + read-tree +
+  restore my files via git show; staged tree verified byte-identical to
+  G4b before economy edits). Base-only files NOT adopted: verify/*.js,
+  screenshots/*.jpg (will be fresh mine), root index.html/styles.css,
+  game/core/boot.js + saveRun.js (Batch H writes mine), 3 dead refit files.
+- AUDITED ECONOMY (951c6e8f, verified from the 4 fix shots + parent report):
+  find values Glint 9 / Cache 18 / Relic 32 / Wonder 52 (NOT design
+  10/25/60/120 — design doc updated); feat reward +25 banked REMOVED
+  (feats pay 0, recognition only); banked vs credits split (bankedTotal
+  cumulative, spendable = bankedTotal - spent); solArc carry-forward;
+  Monte Carlo cautious 83.6%/net 273, balanced 44.4%/203, greedy 0.4%;
+  real run 1,234, avg 246.8/loop, timeline 225->462->746->746->962->1,234.
+  Refit bay (shot 2): engine -15/-30/-50%, tank +20/+40/+60, scanner
+  +25/+50/+100%, hull drift -20/-40/-60% — code updated to match.
+- SHOT STAGING (audited run numbers, use these): shot 1 SOL 4, chain x6,
+  hold 3/10 +387, banked 746/1,000, credits 576, oil 66/100, 04:54, next
+  find +189, feats 29/60, sites 21/96, refits 2/12; shot 2 chart mode same
+  numbers, routes A 1 chart/9 oil/0.3 sol/T5/+231, B 2/6/0.4/T5/+300,
+  C 3/4/0.2/T5/+360; shot 3 stranded chain x7, lost 369, banked 746, oil 0,
+  SOL 4/6, 04:06; shot 4 CHARTMASTER 1,234, gains 225/237/284/0/216/272,
+  sites 30/96, best chain x7, refits 5/12, feats 40/60, oil bought 118,
+  charts burned 15.
+- Parent eye notes on fix shots: shot 1 passes (deep space, tension in 1
+  glance); left dark area still flat, fog wall reads as pink ribbon —
+  deepen the wall (layered bands, depth) in fog render polish; ship still
+  slightly toy-like — sharpen/angular in ship render polish. Shot 3 is
+  the strongest — keep its diagnostic intact.
 - MEMORY 02:44 05/12: builder takes the LATEST Antigravity commit as base
-  when it lands.
+  when it lands. DONE for 951c6e8f — re-check upstream before final audit.
 
 ## Economy (verified by differential probe, fix in progress)
 - Debrief headline reads state.banked; timeline reads solArc.sols[].bankedEnd.
@@ -118,7 +141,15 @@
   target (gates: >=30% / <=40%). Kept unwritten U ~ 4,097 lines; target
   authored A ~ 11,000.
 - Pattern-safe staging only: no git clone/checkout/restore, no cp/mv/curl/
-  wget/tar/unzip into repo files, no heredoc > into repo files.
+  wget/tar/unzip into repo files, no heredoc > into repo files. Re-base
+  03:12 05/12: git fetch upstream <full sha> + git read-tree -u --reset
+  <sha> + restore my files via git show <commit>:<path> > <path> (the
+  sanctioned restore pattern); staged tree verified byte-identical to
+  G4b before edits.
+- Authorship (measured 03:12 05/12, file-level): MINE 10,541 lines /
+  KEPT 0 lines in game JS — the final tree contains no unchanged base
+  lines. The real audit (authorship-audit.py, session JSONL) still to run
+  in verification; target >=60% authored / <=30% unwritten with-kit.
 - main.ts across >= 2 messages; no wall-clock in any output.
 - NO SUBMIT — build + verify only. Only the version the user names gets
   submitted (rule 18:02 03/12).

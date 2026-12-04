@@ -1,11 +1,14 @@
-// featsCatalog.js — the 60 feats. Each feat pays +25 banked charts the first
-// time it is completed, and only the first time: the reward is a bank
-// event in the run ledger, never a number added twice. A feat is one line
-// of data — [id, category, name, code, target, desc] — and the tracker
-// owns the check for each code, so the catalogue never runs code of its own.
+// featsCatalog.js — the 60 feats. A feat pays NOTHING banked: the audit
+// of the 951c6e8f base removed the passive +25 banked per feat, because
+// feat money was invisible income that broke the debrief's sums — the
+// timeline must be banks only, 225+237+284+216+272 = 1,234, with no
+// silent +25s hiding inside it. A feat is recognition (toast + count +
+// debrief line), never income. A feat is one line of data —
+// [id, category, name, code, target, desc] — and the tracker owns the
+// check for each code, so the catalogue never runs code of its own.
 // Categories: CHAIN, BANK, FOG, EXPLORE, BURN, REFIT, SURVIVE, RIVAL.
 (function registerFeatsCatalog(BOB) {
-  var REWARD = 25;
+  var REWARD = 0;
   var FEAT_ROWS = [
     ['first-link', 'CHAIN', 'FIRST LINK', 'chain', 2, 'Reach chain x2. The gamble starts here.'],
     ['four-links', 'CHAIN', 'FOUR LINKS', 'chain', 4, 'Reach chain x4. Now it hurts to stop.'],
@@ -42,11 +45,11 @@
     ['everywhere', 'EXPLORE', 'EVERYWHERE', 'systems', 24, 'Visit all 24 systems in one run.'],
     ['twenty-finds', 'EXPLORE', 'TWENTY FINDS', 'finds', 20, 'Score 20 finds in one run.'],
     ['fifty-finds', 'EXPLORE', 'FIFTY FINDS', 'finds', 50, 'Score 50 finds in one run.'],
-    ['first-wonder', 'EXPLORE', 'FIRST WONDER', 'wonder', 1, 'Harvest a Wonder — base 120, before the chain.'],
+    ['first-wonder', 'EXPLORE', 'FIRST WONDER', 'wonder', 1, 'Harvest a Wonder — base 52, before the chain.'],
     ['first-burn', 'BURN', 'FIRST BURN', 'jumps', 1, 'Burn charts to jump once. The map is the fuel.'],
     ['ten-burns', 'BURN', 'TEN BURNS', 'burned', 10, 'Burn 10 charts on jumps in total.'],
     ['twenty-five-burns', 'BURN', 'TWENTY-FIVE BURNS', 'burned', 25, 'Burn 25 charts on jumps in total.'],
-    ['sixty-one', 'BURN', 'SIXTY-ONE', 'burned', 61, 'Burn 61 charts on jumps in total.'],
+    ['fifteen-burns', 'BURN', 'FIFTEEN BURNS', 'burned', 15, 'Burn 15 charts on jumps in total — the audited run burned 15.'],
     ['far-burn', 'BURN', 'FAR BURN', 'farJumps', 1, 'Make one far jump — 3 charts, 0.2 sol, tier 5.'],
     ['three-far', 'BURN', 'THREE FAR BURNS', 'farJumps', 3, 'Make three far jumps in one run.'],
     ['first-refit', 'REFIT', 'FIRST REFIT', 'refits', 1, 'Install your first refit.'],

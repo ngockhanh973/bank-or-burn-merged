@@ -219,7 +219,9 @@
       oilAt: (state.oil && state.oil.current) || 0,
       fogTier: currentFogTier(state),
       systemId: state.currentSystemId,
-      sol: (state.clock && state.clock.sol) || 1
+      sol: (state.clock && state.clock.sol) || 1,
+      jumps: (state.telemetry && state.telemetry.jumps) || 0,
+      holdCount: (chain.hold && chain.hold.length) || 0
     };
     if (state.stats) {
       state.stats.strandsCount = (state.stats.strandsCount || 0) + 1;
