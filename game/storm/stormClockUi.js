@@ -5,7 +5,7 @@
 // slot at the top of the screen when no rect is given.
 (function registerStormClockUi(BOB) {
   function defaultRect(state) {
-    return { x: 440, y: 8, w: 400, h: 54 };
+    return { x: 700, y: 8, w: 564, h: 54 };
   }
 
   function render(ctx, state, rect) {
