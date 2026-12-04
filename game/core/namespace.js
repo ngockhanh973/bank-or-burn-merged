@@ -1,61 +1,46 @@
-(function (global) {
-  'use strict';
+// namespace.js — the one global: window.BOB, and how modules join it.
+// Every module in the game is a plain script that ends with
+// BOB.register('Name', { ... }). This file creates the global before
+// any of them load: a registry (_modules), the register function that
+// fills it and also sets BOB.Name for direct access, a get for
+// lookups, a listModules for the boot check, and assertModules so the
+// boot can fail loudly when a module the game needs did not load.
+// Nothing else lives here — no game logic, no state, just the table
+// every module signs into.
+(function createNamespace(global) {
+  var modules = {};
 
-  var BOB = (global.BOB = global.BOB || {});
-
-  BOB.META = {
-    name: 'BANK OR BURN',
-    fullTitle: 'BANK OR BURN — burn charts to fly, chain finds x8, bank 1,000 or lose it all: 24 systems · 96 sites · 60 feats',
-    oneRule: 'BURN CHARTS TO FLY · CHAIN FINDS TO MULTIPLY · BANK OR LOSE IT ALL',
-    shipName: 'LV "PALE LANTERN"',
-    version: '1.0.0',
-    counts: {
-      systems: 24,
-      sites: 96,
-      feats: 60,
-      findKinds: 18,
-      refits: 12,
-      fogTiers: 5,
-      beacons: 6,
-      sols: 6,
-      chainMax: 8,
-      targetBanked: 1000,
-      oilMax: 100
-    }
-  };
-
-  BOB._modules = BOB._modules || Object.create(null);
-
-  BOB.register = function (name, api) {
-    if (!name) {
-      throw new Error('BOB.register requires a module name');
-    }
-    BOB._modules[name] = api;
-    BOB[name] = api;
+  function register(name, api) {
+    modules[name] = api;
+    global.BOB[name] = api;
     return api;
-  };
+  }
 
-  BOB.get = function (name) {
-    if (!BOB._modules[name]) {
-      throw new Error('Missing BOB module: ' + name);
-    }
-    return BOB._modules[name];
-  };
+  function get(name) {
+    return modules[name] || null;
+  }
 
-  BOB.listModules = function () {
-    return Object.keys(BOB._modules);
-  };
+  function listModules() {
+    return Object.keys(modules).sort();
+  }
 
-  BOB.assertModules = function (names) {
+  function assertModules(names) {
     var missing = [];
     for (var i = 0; i < names.length; i++) {
-      if (!BOB._modules[names[i]]) {
-        missing.push(names[i]);
-      }
+      if (!modules[names[i]]) missing.push(names[i]);
     }
-    if (missing.length > 0) {
-      throw new Error('Unregistered BOB modules: ' + missing.join(', '));
+    if (missing.length) {
+      throw new Error('BOB modules missing: ' + missing.join(', '));
     }
     return true;
+  }
+
+  global.BOB = {
+    _modules: modules,
+    register: register,
+    get: get,
+    listModules: listModules,
+    assertModules: assertModules,
+    META: { name: 'BANK OR BURN', version: 'merged-1' }
   };
-})(typeof window !== 'undefined' ? window : globalThis);
+})(window);
