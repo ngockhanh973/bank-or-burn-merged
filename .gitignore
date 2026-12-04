@@ -1,0 +1,5 @@
+.cdp-profile/
+.cdp-shotcheck/
+node_modules/
+.DS_Store
+Thumbs.db
