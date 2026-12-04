@@ -367,8 +367,15 @@
     try { click = BOB.Input.consumeClick(); } catch (err) { return; }
     if (!click || !click.regionId) return;
     var id = click.regionId;
-    if (id === 'bank') tryBank(state);
+    if (id === 'bank' || id === 'bank-now') tryBank(state);
     else if (id === 'buy-oil') tryBuyOil(state);
+    else if (id === 'push-on') {
+      // PUSH ON: leave the chart and fly. The hold stays at risk — that
+      // is the whole point of the button.
+      if (BOB.GameState && typeof BOB.GameState.setMode === 'function') {
+        try { BOB.GameState.setMode(state, 'play'); } catch (err) { state.mode = 'play'; }
+      } else state.mode = 'play';
+    }
     else if (id === 'undock') tryDockToggle(state);
     else if (id === 'close-modal') state.decisionOpen = false;
     else if (id.indexOf('buy-refit-') === 0) {

@@ -61,6 +61,7 @@
     call(BOB.StormClockUi, 'render', ctx, state);
     call(BOB.DiscoveryLogUi, 'render', ctx, state, { x: 16, y: 96, w: 300, h: 180 });
     call(BOB.ControlsGridUi, 'render', ctx, state);
+    call(BOB.DockActionsUi, 'render', ctx, state);
     call(BOB.FirstMoveHint, 'render', ctx, state);
     call(BOB.OneRuleBanner, 'render', ctx, state);
     call(BOB.DecisionBanner, 'render', ctx, state);
